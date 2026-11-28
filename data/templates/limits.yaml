@@ -148,6 +148,7 @@
 
 - id: lim_ratio_powexp_01
   topic: limits.lhopital
+  group: x2exp
   source: "Демидович, № 1337"
   difficulty: A
   var: x
@@ -161,6 +162,7 @@
 
 - id: lim_prod_powexp_01
   topic: limits.lhopital
+  group: x2exp
   source: "Демидович, № 1339"
   difficulty: A
   var: x
@@ -683,6 +685,7 @@
     - {number: 1359, params: {a: 1}, answer: "-E/2"}
 - id: lim_pow_asinover_01
   topic: limits.lhopital
+  group: f_over_x
   source: "Демидович, № 1363"
   difficulty: C
   var: x
@@ -697,6 +700,7 @@
     - {number: 1363, params: {a: 1}, answer: "exp(1/6)"}
 - id: lim_pow_sinover_01
   topic: limits.lhopital
+  group: f_over_x
   source: "Демидович, № 1363.1"
   difficulty: C
   var: x
@@ -711,6 +715,7 @@
     - {number: 1363.1, params: {a: 1}, answer: "exp(-1/6)"}
 - id: lim_pow_tgover_01
   topic: limits.lhopital
+  group: f_over_x
   source: "Демидович, № 1363.2"
   difficulty: C
   var: x
@@ -725,6 +730,7 @@
     - {number: 1363.2, params: {a: 1}, answer: "exp(1/3)"}
 - id: lim_pow_atgover_01
   topic: limits.lhopital
+  group: f_over_x
   source: "Демидович, № 1363.3"
   difficulty: C
   var: x
@@ -739,6 +745,7 @@
     - {number: 1363.3, params: {a: 1}, answer: "exp(-1/3)"}
 - id: lim_pow_arshover_01
   topic: limits.lhopital
+  group: f_over_x
   source: "Демидович, № 1363.4"
   difficulty: C
   var: x

@@ -67,6 +67,13 @@ def _kb(st: BlitzState, idx: int) -> InlineKeyboardMarkup:
         [InlineKeyboardButton(text=o, callback_data=f"z:{idx}:{i}")] for i, o in enumerate(st.run.tasks[idx].options)])
 
 
+QUESTION = {LIMITS: "какая неопределённость?"}
+
+
+def task_caption(section: str, idx: int, n: int, time_limit: float) -> str:
+    return f"{idx + 1}/{n} · {int(time_limit)} с · {QUESTION.get(section, 'какой метод?')}"
+
+
 async def send_task(chat_id: int, db: DB):
     st = BLITZ.get(chat_id)
     if st is None:
@@ -75,7 +82,7 @@ async def send_task(chat_id: int, db: DB):
         await finish(chat_id, db)
         return
     idx = _idx(st)
-    caption = f"{idx + 1}/{len(st.run.tasks)} · {int(st.run.time_limit)} с · какой метод?"
+    caption = task_caption(st.section, idx, len(st.run.tasks), st.run.time_limit)
     img = st.images[idx]
     if isinstance(img, bytes):
         st.task_msg = await st.message.answer_photo(BufferedInputFile(img, "b.png"), caption=caption,

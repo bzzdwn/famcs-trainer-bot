@@ -14,7 +14,7 @@ DEFAULT_DOMAIN = (-3.0, 3.0)
 
 TOP_KEYS = {"id", "topic", "source", "difficulty", "var", "params", "constraints",
             "integrand", "statement", "checkpoints", "blitz_method", "method_alternatives", "examples",
-            "limit", "ratio", "product", "diff", "power", "reduce", "reduce_other", "steps", "value"}
+            "limit", "ratio", "product", "diff", "power", "reduce", "reduce_other", "steps", "value", "group"}
 TOP_REQUIRED = {"id", "topic", "difficulty", "var", "integrand", "checkpoints"}
 LIMIT_KINDS = ("ratio", "product", "diff", "power")
 LIMIT_KEYS = {"limit", *LIMIT_KINDS, "reduce", "reduce_other", "steps", "value"}
@@ -109,6 +109,7 @@ class Template:
     examples: tuple[Example, ...] = ()           # сверка с задачником (tests/test_bank.py)
     file: str = field(default="", compare=False)
     limit: LimitSpec | None = None               # не None — задача на предел: integrand и checkpoints пустые
+    group: str | None = None                     # близнецы (та же задача в другой обёртке) не идут подряд
 
 
 # --- валидация --------------------------------------------------------------
@@ -322,6 +323,10 @@ def parse_template(raw: dict, source: str = "<dict>") -> Template:
     if raw.get("blitz_method") in alts:
         fail("method_alternatives дублирует blitz_method")
 
+    group = raw.get("group")
+    if group is not None and not (isinstance(group, str) and group.strip()):
+        fail("group: ожидалось имя группы (строка)")
+
     examples = []
     raw_ex = raw.get("examples", [])
     if not isinstance(raw_ex, list):
@@ -343,7 +348,7 @@ def parse_template(raw: dict, source: str = "<dict>") -> Template:
         difficulty=raw["difficulty"], var=var, params=params, integrand=raw.get("integrand", ""),
         checkpoints=cps, constraints=constraints, statement=statement,
         blitz_method=raw.get("blitz_method"), method_alternatives=tuple(alts), examples=tuple(examples),
-        file=source, limit=limit,
+        file=source, limit=limit, group=group,
     )
 
 

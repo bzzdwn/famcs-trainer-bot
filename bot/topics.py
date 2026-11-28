@@ -70,7 +70,8 @@ def method_options(bank: dict[str, Template], section: str | None = None) -> tup
 def build_method_step(bank: dict[str, Template], tpl: Template):
     """Шаг «Каким методом будешь решать?» для «Вразнобой» → bot.flow.MethodStep."""
     from bot.flow import MethodStep
-    return MethodStep(options=method_options(bank, section_of(tpl.topic)), correct=tpl.blitz_method,
+    extra = {"prompt": "Какая здесь неопределённость?"} if tpl.limit else {}
+    return MethodStep(options=method_options(bank, section_of(tpl.topic)), correct=tpl.blitz_method, **extra,
                       alternatives=tpl.method_alternatives,
                       hint=tpl.checkpoints[0].hint if tpl.checkpoints else None)   # у предела точки строит генератор
 
@@ -92,7 +93,8 @@ def pick_template(bank: dict[str, Template], topic: str, level: str, rng: random
     """Случайный шаблон темы и уровня; None, если таких нет.
     «Вразнобой» — любая тема своего раздела, level = ANY_LEVEL — любой уровень.
     exclude — id прошлого шаблона: не повторяем подряд, если есть из чего выбрать.
-    solved — {id: когда решён сам (ISO)}: сначала нерешённые; решено всё — самый давний (темы идут по кругу)."""
+    solved — {id: когда решён сам (ISO)}: сначала нерешённые; решено всё — самый давний (темы идут по кругу).
+    Близнецы прошлого (тот же group) — только если иначе выбирать не из чего."""
     def fits(t: Template) -> bool:
         return section_of(t.topic) == section_of(topic) if is_mix(topic) else t.topic == topic
 
@@ -101,10 +103,17 @@ def pick_template(bank: dict[str, Template], topic: str, level: str, rng: random
     pool = fresh or cands                      # единственный шаблон — повтор лучше, чем «задач нет»
     if not pool:
         return None
+    last = bank.get(exclude) if exclude else None
+    twin = (lambda t: t.group == last.group) if last is not None and last.group else (lambda t: False)
+
+    def no_twins(ts: list[Template]) -> list[Template]:
+        return [t for t in ts if not twin(t)] or ts
+
     solved = solved or {}
     unsolved = [t for t in pool if t.id not in solved]
-    if unsolved:
-        return rng.choice(unsolved)
+    if unsolved:                               # нерешённый важнее, чем «не близнец»
+        return rng.choice(no_twins(unsolved))
+    pool = no_twins(pool)
     oldest = min(solved[t.id] for t in pool)
     return rng.choice([t for t in pool if solved[t.id] == oldest])
 
