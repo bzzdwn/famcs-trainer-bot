@@ -37,10 +37,23 @@ def test_limits_series_is_name_the_type():
 
 def test_blitz_type_is_the_real_start_type():
     """blitz_method шаблона пределов — тип исходной неопределённости, тот же, что на первом шаге."""
+    from core.generator import GenerationError, sample_params
+    from core.limit_build import _Task
+    from core.limits import ratio_type
+    import random
     for tid, tpl in LIM.items():
         i = generate(tpl, 0)
-        first = next(c for c in i.checkpoints if c.role == "type")
-        assert tpl.blitz_method == first.correct[0], tid
+        first = next((c for c in i.checkpoints if c.role == "type"), None)
+        if first:
+            assert tpl.blitz_method == first.correct[0], tid
+            continue
+        t = _Task(tpl, sample_params(tpl, random.Random(0)))   # только «Сразу ответ»: тип — по движку
+        side = "+" if t.side == "both" else t.side
+        try:
+            kind = ratio_type(t.u, t.v, t.x, t.to, side) if tpl.limit.kind == "ratio" else t.start_kind()
+        except GenerationError:                                # внутри частей свой предел (1364)
+            continue
+        assert tpl.blitz_method == kind, tid
 
 
 def test_integral_series_unchanged():

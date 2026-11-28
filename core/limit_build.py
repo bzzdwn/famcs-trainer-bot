@@ -7,7 +7,7 @@ from core.generator import (
 )
 from core.latex import limit_latex, polish, ru_latex
 from core.limits import (
-    INF, MAX_CARD_PX, MAX_DIFFS, MAX_OPS, TYPE_HINTS, _signed, NO_TYPE, TYPES, LimitError, Link, _lim, card_px, lhopital_chain, plain_value,
+    CARD_EST_PX, INF, MAX_CARD_PX, MAX_DIFFS, MAX_OPS, TYPE_HINTS, _signed, NO_TYPE, TYPES, LimitError, Link, _lim, card_px, lhopital_chain, plain_value,
     verify_limit,
 )
 from core.parser import parse_trusted
@@ -21,6 +21,10 @@ PART_NAMES = {"ratio": ("Числитель", "знаменатель"), "produc
 TRAP_LN = "Это предел ln y. Вернись к y: возьми e в этой степени."
 TRAP_OVER = "Неопределённости уже нет, а правило Лопиталя применено ещё раз."
 LH_HINT = "Производная числителя, делённая на производную знаменателя (а не производная дроби), затем сократи."
+
+
+class _NoOptions(GenerationError):
+    """Не набралось читаемых вариантов: задача остаётся только «Сразу ответ»."""
 
 
 class _Task:
@@ -198,11 +202,13 @@ def _pair_point(t: _Task, prompt: str, hint: str, role: str, right: Pair, same: 
             continue
         if _label(p, var) in {_label(x, var) for x in [right, *shown]}:
             continue
+        if card_px(_label(p, var)) > CARD_EST_PX:     # слишком длинный неверный вариант — берём следующий
+            continue
         used.append(q)
         shown.append(p)
         why[p] = note
     if len(shown) < N_DISTRACTORS:
-        t.fail(f"{role}: не набралось {N_DISTRACTORS} различимых вариантов")
+        raise _NoOptions(f"{role}: не набралось {N_DISTRACTORS} различимых читаемых вариантов")
     names = {k: tuple(_src(p, var) for p in same.get(k, []) if p in shown) for k in ("dead", "alternatives")}
     return CheckpointInstance("expr", prompt, hint, var, t.domain, expected=_src(right, var),
                               distractors=tuple(_src(p, var) for p in shown), role=role,
@@ -267,7 +273,10 @@ def _hints(t: _Task, links: tuple[Link, ...] | None, steps: bool) -> tuple[tuple
     """Лестницы финала. Готовое число не показываем: последняя дробь — только если в ней есть переменная."""
     power, var = t.spec.kind == "power", t.tpl.var
     if power or t.spec.kind != "ratio":
-        kind = t.start_kind()
+        try:
+            kind = t.start_kind()
+        except GenerationError:                        # внутри частей свой предел (1364): тип не называем
+            kind = None
     else:
         kind = links[0].kind if links else None
     first = (f"Это неопределённость {kind}. {TYPE_HINTS[kind]}" if kind else
@@ -310,9 +319,11 @@ def build_limit(tpl: Template, params: dict[str, int]) -> Instance:
             cps.append(_type_point(t, links[0].kind, not cps, (links[0].num, links[0].den), "ratio"))
             for prev, cur in zip(links, links[1:]):
                 cps += [_lhopital_point(t, prev, cur), _type_point(t, cur.kind, False, (cur.num, cur.den), "ratio")]
+        except _NoOptions:
+            cps = []                                   # шагов не будет: варианты не помещаются на карточке
         except GenerationError as exc:
             t.fail(str(exc))
-        if any(card_px(label) > MAX_CARD_PX for c in cps for label in (c.labels or {}).values()):
+        if any(card_px(label) > CARD_EST_PX for c in cps for label in (c.labels or {}).values()):
             cps = []
     steps = bool(cps)
     cps.append(CheckpointInstance("value", "Чему равен предел?", None, tpl.var, DEFAULT_DOMAIN, expected=str(value),

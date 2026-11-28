@@ -86,3 +86,498 @@
   blitz_method: "∞−∞"
   examples:
     - {number: 1354, params: {a: 1}, answer: "1/2"}
+
+
+# --- уровень A, вторая порция (№ 1324–1358) ---
+
+- id: lim_ratio_tgroot_01
+  topic: limits.lhopital
+  source: "Демидович, № 1324"
+  difficulty: A
+  var: x
+  params:
+    k: {int: [2, 4]}
+  limit: {to: "pi/4", side: both}
+  ratio: ["tan(x)**(1/k) - 1", "2*sin(x)**2 - 1"]
+  blitz_method: "0/0"
+  examples:
+    - {number: 1324, params: {k: 3}, answer: "1/3"}
+
+- id: lim_ratio_lnsin_01
+  topic: limits.lhopital
+  source: "Демидович, № 1331"
+  difficulty: A
+  var: x
+  params:
+    a: {int: [1, 5]}
+    b: {int: [1, 5]}
+  constraints: ["a != b"]
+  limit: {to: "0", side: "+"}
+  ratio: ["log(sin(a*x))", "log(sin(b*x))"]
+  blitz_method: "∞/∞"
+  examples:
+    - {number: 1331, params: {a: 3, b: 2}, answer: "1"}
+
+- id: lim_ratio_lncos_01
+  topic: limits.lhopital
+  source: "Демидович, № 1332"
+  difficulty: A
+  var: x
+  params:
+    a: {int: [1, 5]}
+    b: {int: [1, 5]}
+  constraints: ["a != b"]
+  limit: {to: "0", side: both}
+  ratio: ["log(cos(a*x))", "log(cos(b*x))"]
+  blitz_method: "0/0"
+  examples:
+    - {number: 1332, params: {a: 3, b: 2}, answer: "9/4"}
+
+- id: lim_ratio_lnroot_01
+  topic: limits.lhopital
+  source: "Демидович, № 1336"
+  difficulty: A
+  var: x
+  params:
+    k: {int: [2, 5]}
+  limit: {to: "oo", side: "-"}
+  ratio: ["log(x)", "x**(1/k)"]
+  blitz_method: "∞/∞"
+  examples:
+    - {number: 1336, params: {k: 2}, answer: "0"}
+
+- id: lim_ratio_powexp_01
+  topic: limits.lhopital
+  source: "Демидович, № 1337"
+  difficulty: A
+  var: x
+  params:
+    a: {int: [1, 4]}
+  limit: {to: "oo", side: "-"}
+  ratio: ["x**2", "exp(a*x)"]          # в книге xⁿ; n-параметр менял бы число шагов
+  blitz_method: "∞/∞"
+  examples:
+    - {number: 1337, params: {a: 2}, answer: "0"}
+
+- id: lim_prod_powexp_01
+  topic: limits.lhopital
+  source: "Демидович, № 1339"
+  difficulty: A
+  var: x
+  params:
+    a: {choice: [10, 20, 50, 100]}
+  limit: {to: "oo", side: "-"}
+  product: ["x**2", "exp(-x/a)"]
+  reduce: ["x**2", "exp(x/a)"]
+  reduce_other:
+    - ["exp(-x/a)", "x**(-2)"]
+  blitz_method: "0·∞"
+  examples:
+    - {number: 1339, params: {a: 100}, answer: "0"}
+
+- id: lim_pow_lnexp_01
+  topic: limits.lhopital
+  source: "Демидович, № 1345"
+  difficulty: A
+  var: x
+  params:
+    k: {int: [1, 4]}
+  limit: {to: "0", side: "+"}
+  power: ["x", "k/(1 + log(x))"]
+  reduce: ["k*log(x)", "1 + log(x)"]
+  blitz_method: "0⁰"
+  examples:
+    - {number: 1345, params: {k: 3}, answer: "exp(3)"}
+
+- id: lim_pow_ctgsin_01
+  topic: limits.lhopital
+  source: "Демидович, № 1349"
+  difficulty: A
+  var: x
+  params:
+    a: {int: [1, 2]}      # при a ≥ 3 дифференцирований два, а не одно
+  limit: {to: "0", side: "+"}
+  power: ["cot(x)", "sin(a*x)"]
+  reduce: ["log(cot(x))", "1/sin(a*x)"]
+  blitz_method: "∞⁰"
+  examples:
+    - {number: 1349, params: {a: 1}, answer: "1"}
+
+- id: lim_pow_lnlog_01
+  topic: limits.lhopital
+  source: "Демидович, № 1350"
+  difficulty: A
+  var: x
+  params:
+    a: {int: [1, 4]}
+  limit: {to: "0", side: "+"}
+  power: ["log(1/x)", "a*x"]
+  reduce: ["log(log(1/x))", "1/(a*x)"]
+  blitz_method: "∞⁰"
+  examples:
+    - {number: 1350, params: {a: 1}, answer: "1"}
+
+- id: lim_ratio_powpoint_01
+  topic: limits.lhopital
+  source: "Демидович, № 1358"
+  difficulty: A
+  var: x
+  params:
+    a: {int: [2, 5]}
+  limit: {to: "a", side: both}
+  ratio: ["a**x - x**a", "x - a"]
+  blitz_method: "0/0"
+  examples:
+    - {number: 1358, params: {a: 3}, answer: "27*(log(3) - 1)"}
+
+
+# --- уровень B, цепочка строится сама (№ 1320–1357, 1326 и 1328 перенесены из A и C) ---
+
+- id: lim_ratio_tgsin_01
+  topic: limits.lhopital
+  source: "Демидович, № 1320"
+  difficulty: B
+  var: x
+  params:
+    a: {int: [1, 3]}      # при a = 4 карточка f′/g′ не помещается
+  limit: {to: "0", side: both}
+  ratio: ["tan(a*x) - a*x", "a*x - sin(a*x)"]
+  blitz_method: "0/0"
+  examples:
+    - {number: 1320, params: {a: 1}, answer: "2"}
+
+- id: lim_ratio_xctg_01
+  topic: limits.lhopital
+  source: "Демидович, № 1323"
+  difficulty: B
+  var: x
+  params:
+    a: {int: [1, 4]}
+  limit: {to: "0", side: both}
+  ratio: ["a*x*cos(a*x) - sin(a*x)", "x**2*sin(a*x)"]
+  statement: '\lim_{x \to 0}\;\; \frac{ {{a}} x\,\mathrm{ctg}\, {{a}} x - 1}{x^{2}}'
+  blitz_method: "0/0"
+  examples:
+    - {number: 1323, params: {a: 1}, answer: "-1/3"}
+
+- id: lim_ratio_expcube_01
+  topic: limits.lhopital
+  source: "Демидович, № 1325"
+  difficulty: B
+  var: x
+  params:
+    a: {int: [1, 3]}
+  limit: {to: "0", side: both}
+  ratio: ["a*x*(exp(a*x) + 1) - 2*(exp(a*x) - 1)", "x**3"]
+  blitz_method: "0/0"
+  examples:
+    - {number: 1325, params: {a: 1}, answer: "1/6"}
+
+- id: lim_ratio_asin_01
+  topic: limits.lhopital
+  source: "Демидович, № 1327"
+  difficulty: B
+  var: x
+  params:
+    k: {choice: [2, 3]}   # в книге k = 2; масштаб x → ax делал карточки нечитаемыми
+  limit: {to: "0", side: both}
+  ratio: ["asin(k*x) - k*asin(x)", "x**3"]
+  blitz_method: "0/0"
+  examples:
+    - {number: 1327, params: {k: 2}, answer: "1"}
+
+- id: lim_ratio_powsin_01
+  topic: limits.lhopital
+  source: "Демидович, № 1329"
+  difficulty: B
+  var: x
+  params:
+    a: {int: [2, 5]}
+  limit: {to: "0", side: both}
+  ratio: ["a**x - a**sin(x)", "x**3"]
+  blitz_method: "0/0"
+  examples:
+    - {number: 1329, params: {a: 3}, answer: "log(3)/6"}
+
+- id: lim_ratio_tgtg_01
+  topic: limits.lhopital
+  source: "Демидович, № 1322"
+  difficulty: B
+  var: x
+  params:
+    k: {choice: [3, 5, 7]}
+  limit: {to: "pi/2", side: both}
+  ratio: ["tan(k*x)", "tan(x)"]
+  blitz_method: "∞/∞"
+  examples:
+    - {number: 1322, params: {k: 3}, answer: "1/3"}
+
+- id: lim_prod_lnln_01
+  topic: limits.lhopital
+  source: "Демидович, № 1340"
+  difficulty: B
+  var: x
+  params:
+    a: {int: [1, 3]}
+  limit: {to: "1", side: "-"}
+  product: ["log(x)", "log(a*(1 - x))"]
+  reduce: ["log(a*(1 - x))", "1/log(x)"]
+  reduce_other:
+    - ["log(x)", "1/log(a*(1 - x))"]
+  blitz_method: "0·∞"
+  examples:
+    - {number: 1340, params: {a: 1}, answer: "0"}
+
+- id: lim_diff_lnx_01
+  topic: limits.lhopital
+  source: "Демидович, № 1355"
+  difficulty: B
+  var: x
+  params:
+    a: {int: [1, 3]}
+  limit: {to: "1", side: both}
+  diff: ["a/log(x)", "a/(x - 1)"]
+  reduce: ["a*(x - 1 - log(x))", "(x - 1)*log(x)"]
+  blitz_method: "∞−∞"
+  examples:
+    - {number: 1355, params: {a: 1}, answer: "1/2"}
+
+- id: lim_diff_ctg_01
+  topic: limits.lhopital
+  source: "Демидович, № 1356"
+  difficulty: B
+  var: x
+  params:
+    a: {int: [1, 4]}
+  limit: {to: "0", side: both}
+  diff: ["cot(a*x)", "1/(a*x)"]
+  reduce: ["a*x*cos(a*x) - sin(a*x)", "a*x*sin(a*x)"]
+  blitz_method: "∞−∞"
+  examples:
+    - {number: 1356, params: {a: 1}, answer: "0"}
+
+- id: lim_diff_lnln_01
+  topic: limits.lhopital
+  source: "Демидович, № 1357"
+  difficulty: B
+  var: x
+  params:
+    a: {int: [1, 3]}
+  limit: {to: "0", side: both}
+  diff: ["1/log(a*x + sqrt(1 + a**2*x**2))", "1/log(1 + a*x)"]
+  reduce: ["log(1 + a*x) - log(a*x + sqrt(1 + a**2*x**2))", "log(1 + a*x)*log(a*x + sqrt(1 + a**2*x**2))"]
+  blitz_method: "∞−∞"
+  examples:
+    - {number: 1357, params: {a: 1}, answer: "-1/2"}
+
+- id: lim_ratio_cossq_01
+  topic: limits.lhopital
+  source: "Демидович, № 1326"
+  difficulty: B
+  var: x
+  params:
+    a: {int: [1, 4]}
+  limit: {to: "0", side: both}
+  ratio: ["1 - cos(a*x**2)", "x**2*sin(a*x**2)"]
+  blitz_method: "0/0"
+  examples:
+    - {number: 1326, params: {a: 1}, answer: "1/2"}
+
+- id: lim_ratio_atanroot_01
+  topic: limits.lhopital
+  source: "Демидович, № 1328"
+  difficulty: B
+  var: x
+  params:
+    a: {int: [1, 4]}
+    b: {int: [1, 4]}
+  constraints: ["a != b"]
+  limit: {to: "0", side: "+"}
+  ratio: ["sqrt(a)*atan(sqrt(x/a)) - sqrt(b)*atan(sqrt(x/b))", "x*sqrt(x)"]
+  blitz_method: "0/0"
+  examples:
+    - {number: 1328, params: {a: 3, b: 2}, answer: "1/18"}
+
+# порция 3
+- id: lim_pow_tgpi_01
+  topic: limits.lhopital
+  source: "Демидович, № 1347"
+  difficulty: B
+  var: x
+  params:
+    a: {int: [1, 3]}
+  limit: {to: "1", side: both}
+  power: ["1 + a*(1 - x)", "tan(pi*x/2)"]
+  reduce: ["log(1 + a*(1 - x))", "cot(pi*x/2)"]
+  blitz_method: "1^∞"
+  examples:
+    - {number: 1347, params: {a: 1}, answer: "exp(2/pi)"}
+- id: lim_pow_tgtg_01
+  topic: limits.lhopital
+  source: "Демидович, № 1348"
+  difficulty: B
+  var: x
+  params:
+    a: {int: [1, 3]}
+  limit: {to: "pi/4", side: both}
+  power: ["tan(x)", "a*tan(2*x)"]
+  reduce: ["a*log(tan(x))", "cot(2*x)"]
+  blitz_method: "1^∞"
+  examples:
+    - {number: 1348, params: {a: 1}, answer: "exp(-1)"}
+- id: lim_pow_tgratio_01
+  topic: limits.lhopital
+  source: "Демидович, № 1352"
+  difficulty: B
+  var: x
+  params:
+    a: {int: [1, 2]}
+  limit: {to: "a", side: both}
+  power: ["tan(x)/tan(a)", "cot(x - a)"]
+  reduce: ["log(tan(x)/tan(a))", "tan(x - a)"]
+  blitz_method: "1^∞"
+  examples:
+    - {number: 1352, params: {a: 1}, answer: "exp(2/sin(2))"}
+- id: lim_ratio_powpow_01
+  topic: limits.lhopital
+  source: "Демидович, № 1360"
+  difficulty: B
+  var: x
+  params:
+    a: {int: [1, 4]}
+  limit: {to: "0", side: both}
+  ratio: ["(a + x)**x - a**x", "x**2"]
+  blitz_method: "0/0"
+  examples:
+    - {number: 1360, params: {a: 3}, answer: "1/3"}
+- id: lim_pow_acos_01
+  topic: limits.lhopital
+  source: "Демидович, № 1365"
+  difficulty: B
+  var: x
+  params:
+    a: {int: [1, 3]}
+  limit: {to: "0", side: both}
+  power: ["2/pi*acos(a*x)", "1/x"]
+  reduce: ["log(2/pi*acos(a*x))", "x"]
+  blitz_method: "1^∞"
+  examples:
+    - {number: 1365, params: {a: 1}, answer: "exp(-2/pi)"}
+- id: lim_pow_cosch_01
+  topic: limits.lhopital
+  source: "Демидович, № 1366"
+  difficulty: B
+  var: x
+  params:
+    a: {int: [1, 3]}
+  limit: {to: "0", side: both}
+  power: ["cos(a*x)/cosh(a*x)", "1/x**2"]
+  reduce: ["log(cos(a*x)) - log(cosh(a*x))", "x**2"]
+  blitz_method: "1^∞"
+  examples:
+    - {number: 1366, params: {a: 1}, answer: "exp(-1)"}
+- id: lim_ratio_lnch_01
+  topic: limits.lhopital
+  source: "Демидович, № 1367"
+  difficulty: B
+  var: x
+  params:
+    m: {choice: [2, 3]}
+    n: {choice: [3, 4, 5]}
+  constraints: ["m < n"]
+  limit: {to: "0", side: both}
+  ratio: ["log(cosh(x))", "cosh(x)**(1/m) - cosh(x)**(1/n)"]
+  blitz_method: "0/0"
+  examples:
+    - {number: 1367, params: {m: 2, n: 3}, answer: "6"}
+- id: lim_pow_expcth_01
+  topic: limits.lhopital
+  source: "Демидович, № 1368"
+  difficulty: B
+  var: x
+  params:
+    a: {int: [1, 3]}
+  limit: {to: "0", side: both}
+  power: ["(1 + exp(a*x))/2", "1/tanh(x)"]
+  reduce: ["log((1 + exp(a*x))/2)", "tanh(x)"]
+  blitz_method: "1^∞"
+  examples:
+    - {number: 1368, params: {a: 1}, answer: "exp(1/2)"}
+- id: lim_ratio_tgsin3_01
+  topic: limits.lhopital
+  source: "Демидович, № 1321"
+  difficulty: C
+  var: x
+  params:
+    a: {int: [1, 3]}
+  limit: {to: "0", side: both}
+  ratio: ["3*tan(4*a*x) - 12*tan(a*x)", "3*sin(4*a*x) - 12*sin(a*x)"]
+  blitz_method: "0/0"
+  examples:
+    - {number: 1321, params: {a: 1}, answer: "-2"}
+- id: lim_ratio_xx_01
+  topic: limits.lhopital
+  source: "Демидович, № 1330"
+  difficulty: C
+  var: x
+  params:
+    a: {int: [1, 3]}
+  limit: {to: "1", side: both}
+  ratio: ["x**x - x", "a*(log(x) - x + 1)"]
+  blitz_method: "0/0"
+  examples:
+    - {number: 1330, params: {a: 1}, answer: "-2"}
+- id: lim_ratio_cossin4_01
+  topic: limits.lhopital
+  source: "Демидович, № 1333"
+  difficulty: C
+  var: x
+  params:
+    a: {int: [1, 3]}
+  limit: {to: "0", side: both}
+  ratio: ["cos(sin(a*x)) - cos(a*x)", "x**4"]
+  blitz_method: "0/0"
+  examples:
+    - {number: 1333, params: {a: 1}, answer: "1/6"}
+- id: lim_ratio_arsh_01
+  topic: limits.lhopital
+  source: "Демидович, № 1335"
+  difficulty: C
+  var: x
+  params:
+    a: {int: [1, 3]}
+  limit: {to: "0", side: both}
+  ratio: ["a*x - log(sin(a*x) + sqrt(1 + sin(a*x)**2))", "sinh(a*x) - sin(a*x)"]
+  statement: '\lim_{x \to 0}\;\; \frac{\mathrm{Arsh}\,(\mathrm{sh}\, {{a}} x) - \mathrm{Arsh}\,(\sin {{a}} x)}{\mathrm{sh}\, {{a}} x - \sin {{a}} x}'
+  blitz_method: "0/0"
+  examples:
+    - {number: 1335, params: {a: 1}, answer: "1"}
+- id: lim_pow_ratiopow_01
+  topic: limits.lhopital
+  source: "Демидович, № 1353"
+  difficulty: C
+  var: x
+  params:
+    a: {int: [2, 5]}
+    b: {int: [2, 5]}
+  constraints: ["a != b"]
+  limit: {to: "0", side: both}
+  power: ["(a**x - x*log(a))/(b**x - x*log(b))", "1/x**2"]
+  reduce: ["log(a**x - x*log(a)) - log(b**x - x*log(b))", "x**2"]
+  blitz_method: "1^∞"
+  examples:
+    - {number: 1353, params: {a: 3, b: 2}, answer: "exp((log(3)**2 - log(2)**2)/2)"}
+- id: lim_pow_nested_01
+  topic: limits.lhopital
+  source: "Демидович, № 1364"
+  difficulty: C
+  var: x
+  params:
+    a: {int: [1, 3]}
+  limit: {to: "0", side: both}
+  steps: false            # внутри частей свой замечательный предел
+  power: ["(1 + a*x)**(1/x)/exp(a)", "1/x"]
+  reduce: ["log(1 + a*x) - a*x", "x**2"]
+  blitz_method: "1^∞"
+  examples:
+    - {number: 1364, params: {a: 1}, answer: "exp(-1/2)"}

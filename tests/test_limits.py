@@ -7,7 +7,7 @@ import sympy as sp
 from bot.render import PNG_MAGIC, render_latex
 from core.checker import OK, PARSE_ERROR, SIGN, WRONG, check_value
 from core.generator import GenerationError, build, check_example, generate, self_check
-from core.limits import (MAX_DIFFS, NO_TYPE, TYPES, LimitError, lhopital_chain, plain_value, ratio_type, verify_limit)
+from core.limits import (MAX_CARD_PX, MAX_DIFFS, NO_TYPE, TYPES, LimitError, lhopital_chain, plain_value, ratio_type, verify_limit)
 from core.templates import TemplateError, parse_template
 from tests.lim_book import BOOK
 
@@ -415,3 +415,38 @@ def test_one_sided_point_is_written_like_demidovich(to, side, want):
     s = limit_latex(S("sin(x)"), "x", S(to), side).replace(" ", "").replace(r"\;", "")
     assert want in s and "^{+}" not in s and "^{-}" not in s
     assert render_latex(limit_latex(S("sin(x)"), "x", S(to), side)).startswith(PNG_MAGIC)
+
+
+def test_wide_wrong_option_is_replaced_not_steps_off():
+    """№ 1324: «производная дроби целиком» шире 1500 px — её заменяет другой неверный вариант, шаги остаются."""
+    from core.limits import card_px
+    r = raw("lim_1324", 1324, {"to": "pi/4", "side": "both"}, {"k": I(2, 4, 3)}, "1/3",
+            ratio=["tan(x)**(1/k) - 1", "2*sin(x)**2 - 1"])
+    i = build(parse_template(r), {"k": 3})
+    assert i.steps
+    c = next(c for c in i.checkpoints if c.role == "lhopital")
+    assert len(c.distractors) == 3 and all(card_px(c.labels[o]) <= MAX_CARD_PX for o in (c.expected, *c.distractors))
+
+
+def test_estimate_threshold_keeps_real_cards_readable():
+    """Оценка занижает длинные формулы с ln и скобками: по ней отсекаем раньше, чтобы настоящая ширина ≤ 1500."""
+    import io
+
+    from PIL import Image
+
+    from bot.render import render_options
+    r = raw("lim_1347", 1347, {"to": "1", "side": "both"}, {"a": I(1, 3, 1)}, "exp(2/pi)",
+            power=["1 + a*(1 - x)", "tan(pi*x/2)"], reduce=["log(1 + a*(1 - x))", "cot(pi*x/2)"])
+    for a in (1, 2, 3):
+        for c in build(parse_template(r), {"a": a}).checkpoints:
+            for lab in (c.labels or {}).values():
+                assert Image.open(io.BytesIO(render_options([lab]))).width <= MAX_CARD_PX, (a, lab[:60])
+
+
+def test_inner_remarkable_limit_can_be_direct_only():
+    """№ 1364: в основании (1 + x)^(1/x) — свой предел; автор пишет steps: false, генерация не падает."""
+    r = raw("lim_1364", 1364, ZERO, {"a": I(1, 3, 1)}, "exp(-1/2)", power=["(1 + a*x)**(1/x)/exp(a)", "1/x"],
+            steps=False)
+    for a in (1, 2, 3):
+        i = build(parse_template(r), {"a": a})
+        assert not i.steps and i.limit_hints[1]
