@@ -149,3 +149,7 @@
 1363.2: {status: covered, template: lim_pow_tgover_01}
 1363.3: {status: covered, template: lim_pow_atgover_01}
 1363.4: {status: covered, template: lim_pow_arshover_01}
+1344: {status: covered, template: lim_diff_xxx_01}
+1368.1: {status: covered, template: lim_ratio_xlnlnx_01}
+1369: {status: covered, template: lim_diff_rootln_01}
+1370: {status: covered, template: lim_diff_powpow_01}

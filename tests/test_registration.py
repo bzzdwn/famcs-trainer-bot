@@ -143,7 +143,7 @@ from bot.topics import build_method_step, method_options
 
 def test_method_options():
     opts = method_options(BANK)
-    assert len(opts) == len(set(opts)) == len({t.blitz_method for t in BANK.values()})
+    assert len(opts) == len(set(opts)) == len({t.blitz_method for t in BANK.values() if t.blitz_method})
     assert opts == method_options(BANK)                              # фиксированный порядок
     order = list(TOPIC_NAMES)
     first_topic = {}

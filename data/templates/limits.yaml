@@ -751,3 +751,57 @@
   blitz_method: "1^∞"
   examples:
     - {number: 1363.4, params: {a: 1}, answer: "exp(-1/6)"}
+
+# порция 5: особые
+- id: lim_diff_xxx_01
+  topic: limits.lhopital
+  source: "Демидович, № 1344"
+  difficulty: C
+  var: x
+  params:
+    k: {int: [1, 3]}
+  limit: {to: "0", side: "+"}
+  steps: false            # x^x → 1 — свой предел внутри; дальше неопределённости нет
+  diff: ["x**(k*x**x)", "1"]   # без blitz_method: во внешней степени 0^k неопределённости нет, 0⁰ — внутри
+  examples:
+    - {number: 1344, params: {k: 1}, answer: "-1"}
+- id: lim_ratio_xlnlnx_01
+  topic: limits.lhopital
+  source: "Демидович, № 1368.1"
+  difficulty: C
+  var: x
+  params:
+    a: {int: [1, 3]}
+  limit: {to: "oo", side: "-"}
+  steps: false            # Лопиталь не упрощает: логарифмируем, a·ln²x − x·ln ln x → −∞
+  ratio: ["x**(a*log(x))", "log(x)**x"]
+  blitz_method: "∞/∞"
+  examples:
+    - {number: 1368.1, params: {a: 1}, answer: "0"}
+- id: lim_diff_rootln_01
+  topic: limits.lhopital
+  source: "Демидович, № 1369"
+  difficulty: C
+  var: x
+  params:
+    a: {int: [1, 3]}        # в книге a = 1; a·x·e⁻ˣ → 0, ответ от a не зависит
+  limit: {to: "oo", side: "-"}
+  steps: false            # разность корней и ln(eˣ + ax) — асимптотики, не Лопиталь
+  diff: ["(x**3 + x**2 + x + 1)**(1/3)", "sqrt(x**2 + x + 1)*log(exp(x) + a*x)/x"]
+  blitz_method: "∞−∞"
+  examples:
+    - {number: 1369, params: {a: 1}, answer: "-1/6"}
+- id: lim_diff_powpow_01
+  topic: limits.lhopital
+  source: "Демидович, № 1370"
+  difficulty: C
+  var: x
+  params:
+    a: {int: [1, 5]}
+  limit: {to: "oo", side: "-"}
+  steps: false            # sympy считает предел неверно — ответ автора
+  diff: ["(x + a)**(1 + 1/x)", "x**(1 + 1/(x + a))"]
+  value: "a"
+  blitz_method: "∞−∞"
+  examples:
+    - {number: 1370, params: {a: 3}, answer: "3"}
