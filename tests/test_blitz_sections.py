@@ -53,6 +53,8 @@ def test_blitz_type_is_the_real_start_type():
             kind = ratio_type(t.u, t.v, t.x, t.to, side) if tpl.limit.kind == "ratio" else t.start_kind()
         except GenerationError:                                # внутри частей свой предел (1364)
             continue
+        if kind is None:                                       # то же у дроби (1359): тип — по замечательному пределу
+            continue
         assert tpl.blitz_method == kind, tid
 
 

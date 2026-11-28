@@ -137,3 +137,15 @@
 1335: {status: covered, template: lim_ratio_arsh_01}
 1353: {status: covered, template: lim_pow_ratiopow_01}
 1364: {status: covered, template: lim_pow_nested_01}
+1334: {status: covered, template: lim_ratio_cthctg_01}
+1338: {status: covered, template: lim_ratio_expx100_01}
+1343: {status: covered, template: lim_pow_xxx_01}
+1351: {status: covered, template: lim_pow_tgfrac_01}
+1361: {status: covered, template: lim_pow_atanx_01}
+1362: {status: covered, template: lim_pow_thx_01}
+1359: {status: covered, template: lim_ratio_eulerx_01}
+1363: {status: covered, template: lim_pow_asinover_01}
+1363.1: {status: covered, template: lim_pow_sinover_01}
+1363.2: {status: covered, template: lim_pow_tgover_01}
+1363.3: {status: covered, template: lim_pow_atgover_01}
+1363.4: {status: covered, template: lim_pow_arshover_01}
