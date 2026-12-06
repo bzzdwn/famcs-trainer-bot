@@ -18,6 +18,7 @@ ADMIN_EXTRA = [
     BotCommand(command="rename", description="Переименовать: /rename id Фамилия Имя"),
     BotCommand(command="kick", description="Удалить: /kick id"),
     BotCommand(command="broadcast", description="Сообщение всем студентам: /broadcast текст"),
+    BotCommand(command="assign", description="Выдать задание: /assign — всем, /assign id — одному"),
     BotCommand(command="export", description="Отчёт XLSX: студенты, шаги, путаница методов"),
     BotCommand(command="reload", description="Перечитать шаблоны"),
     BotCommand(command="preview", description="Примеры шаблона: /preview id [n]"),

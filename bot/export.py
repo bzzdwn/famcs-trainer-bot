@@ -69,6 +69,33 @@ class ExportData:
     mix: Matrix
     blitz_limits: Matrix | None = None
     types: Matrix | None = None                # тип неопределённости: верный × выбранный
+    assignment: "AssignmentSheet | None" = None  # лист «Задание» (/assign)
+
+
+@dataclass(frozen=True)
+class AssignmentSheet:
+    header: list[str]
+    rows: list[list]
+
+
+async def _assignment(db: DB, students, assignments: dict) -> AssignmentSheet | None:
+    """Последнее задание из data/assignments.yaml: студент × номер — ✅ / 🟡 / ❌ (⏰ — решено после срока)."""
+    from bot.assignment import ICON, LATE, is_late
+    if not assignments:
+        return None
+    a = list(assignments.values())[-1]
+    progress = await db.students_with_assignment(a.id)
+    res = {(r.student_id, r.item): r for r in await db.assignment_results(a.id)}
+    rows = []
+    for sid, name in students:
+        p = progress.get(sid)
+        cells = []
+        for it in a.items:
+            r = res.get((sid, it.number))
+            cells.append(None if r is None else ICON[r.grade] + (f" {LATE}" if is_late(r.finished_at, a.deadline) else ""))
+        done = sum(c is not None for c in cells)
+        rows.append([name, f"{p.warmup_score}/{len(a.warmup)}" if p else "—", f"{done}/{len(a.items)}", *cells])
+    return AssignmentSheet(["Студент", "Разминка", "Решено", *[f"№ {i.number}" for i in a.items]], rows)
 
 
 CTYPE_RU = {"choice": "выбор", "expr": "выражение", "transformed_integrand": "интеграл после замены",
@@ -179,7 +206,8 @@ def _matrix(attempts, bank, pick, methods: list[str] | None = None) -> Matrix:
     return Matrix(methods + extra, dict(counts))
 
 
-async def collect(db: DB, bank: dict[str, Template], today: date | None = None) -> ExportData:
+async def collect(db: DB, bank: dict[str, Template], today: date | None = None,
+                  assignments: dict | None = None) -> ExportData:
     today = today or datetime.now(TZ).date()
     students = sorted(await _fetch(db, "SELECT id, full_name FROM students"), key=lambda r: r[1].casefold())
     sessions = [dict(zip(("id", "student", "mode", "status"), r))
@@ -203,6 +231,7 @@ async def collect(db: DB, bank: dict[str, Template], today: date | None = None) 
                              methods=[*TYPES]),
         types=_types(attempts),
         mix=_matrix(attempts, bank, lambda a: a["idx"] == METHOD_IDX and a["verdict"] in ("ok", "wrong")),
+        assignment=await _assignment(db, students, assignments or {}),
     )
 
 
@@ -266,6 +295,8 @@ def build_xlsx(data: ExportData) -> bytes:
         _matrix_sheet(wb, SHEETS[4], data.blitz_limits, with_skip=True)
     if data.types is not None:
         _matrix_sheet(wb, SHEETS[5], data.types, with_skip=False, corner="Верный тип \\ выбранный")
+    if data.assignment is not None:
+        _sheet(wb, "Задание", data.assignment.header, data.assignment.rows, {})
     buf = BytesIO()
     wb.save(buf)
     return buf.getvalue()

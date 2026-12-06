@@ -3,11 +3,13 @@ from html import escape
 
 from aiogram import Router
 from aiogram.filters import Command
-from aiogram.types import Message
+from aiogram.types import InlineKeyboardMarkup, Message
 
+from bot.config import Settings
 from bot.db import DB
 from bot.stats import student_stats
 from bot.topics import INTEGRALS, SECTION_NAMES, TOPIC_NAMES, topic_title
+from core.templates import Template
 
 router = Router()
 
@@ -21,7 +23,7 @@ def days_word(n: int) -> str:
 
 
 @router.message(Command("me"))
-async def cmd_me(message: Message, db: DB):
+async def cmd_me(message: Message, db: DB, settings: Settings, bank: dict[str, Template]):
     student = await db.get_student_by_tg(message.from_user.id)
     if not student:
         await message.answer("Сначала зарегистрируйся: /start")
@@ -47,4 +49,8 @@ async def cmd_me(message: Message, db: DB):
             lines.append(f"• {escape(topic_title(t))}: {solved} / {total}")
     else:
         lines.append("\nЗадач пока нет — /train")
-    await message.answer("\n".join(lines))
+    from bot.handlers.assign import me_lines         # ленивый импорт: assign тянет train
+    extra, rows = await me_lines(db, settings, bank, student)
+    if extra:
+        lines += ["", *extra]
+    await message.answer("\n".join(lines), reply_markup=InlineKeyboardMarkup(inline_keyboard=rows) if rows else None)

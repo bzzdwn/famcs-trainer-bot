@@ -25,6 +25,11 @@ CREATE TABLE IF NOT EXISTS ocr_requests (id INTEGER PRIMARY KEY, student_id INT,
                                          markdown TEXT, attempt_id INT);
 CREATE TABLE IF NOT EXISTS blitz_runs (id INTEGER PRIMARY KEY, student_id INT, started_at TEXT, finished_at TEXT,
                                        score INT, total INT, time_limit INT, section TEXT);
+CREATE TABLE IF NOT EXISTS assignment_progress (student_id INT, assignment_id TEXT, order_json TEXT,
+                                                warmup_idx INT, warmup_score INT, started_at TEXT, finished_at TEXT,
+                                                PRIMARY KEY (student_id, assignment_id));
+CREATE TABLE IF NOT EXISTS assignment_sessions (session_id INTEGER PRIMARY KEY, student_id INT, assignment_id TEXT,
+                                                item TEXT, grade TEXT, finished_at TEXT);
 """
 
 
@@ -52,6 +57,24 @@ class OcrRow:
 
 class DuplicateStudent(ValueError):
     """ФИО или tg_id уже заняты."""
+
+
+@dataclass(frozen=True)
+class Progress:
+    """Прохождение задания студентом: очередь номеров (пропущенные — в конце) и разминка."""
+    order: list[str]
+    warmup_idx: int            # сколько вопросов разминки уже отвечено
+    warmup_score: int
+    started_at: str
+    finished_at: str | None
+
+
+@dataclass(frozen=True)
+class ItemResult:
+    student_id: int
+    item: str
+    grade: str                 # лучшая оценка номера: ok | hints | revealed
+    finished_at: str           # когда номер решён впервые (для пометки «после срока»)
 
 
 @dataclass(frozen=True)
@@ -213,6 +236,67 @@ class DB:
             dt = datetime.fromisoformat(ts)
             return (dt if dt.tzinfo else dt.replace(tzinfo=TZ)).astimezone(TZ).date()
         return sum(day(ts) == today for (ts,) in rows)
+
+    # --- задания (/assign)
+    async def assignment_progress(self, student_id: int, assignment_id: str) -> Progress | None:
+        async with self.conn.execute(
+                "SELECT order_json, warmup_idx, warmup_score, started_at, finished_at FROM assignment_progress "
+                "WHERE student_id=? AND assignment_id=?", (student_id, assignment_id)) as cur:
+            row = await cur.fetchone()
+        return Progress(json.loads(row[0]), *row[1:]) if row else None
+
+    async def start_assignment(self, student_id: int, assignment_id: str, order: list[str]) -> Progress:
+        """Начать задание; уже начатое не сбрасывается."""
+        await self._exec("INSERT OR IGNORE INTO assignment_progress VALUES (?, ?, ?, 0, 0, ?, NULL)",
+                         student_id, assignment_id, json.dumps(order, ensure_ascii=False), _now())
+        return await self.assignment_progress(student_id, assignment_id)
+
+    async def save_assignment(self, student_id: int, assignment_id: str, *, order: list[str] | None = None,
+                              warmup_idx: int | None = None, warmup_score: int | None = None,
+                              finished: bool = False) -> None:
+        sets, args = [], []
+        for col, val in (("order_json", json.dumps(order, ensure_ascii=False) if order is not None else None),
+                         ("warmup_idx", warmup_idx), ("warmup_score", warmup_score),
+                         ("finished_at", _now() if finished else None)):
+            if val is not None:
+                sets.append(f"{col}=?")
+                args.append(val)
+        if sets:
+            await self._exec(f"UPDATE assignment_progress SET {', '.join(sets)} WHERE student_id=? AND assignment_id=?",
+                             *args, student_id, assignment_id)
+
+    async def students_with_assignment(self, assignment_id: str) -> dict[int, Progress]:
+        async with self.conn.execute(
+                "SELECT student_id, order_json, warmup_idx, warmup_score, started_at, finished_at "
+                "FROM assignment_progress WHERE assignment_id=?", (assignment_id,)) as cur:
+            return {r[0]: Progress(json.loads(r[1]), *r[2:]) for r in await cur.fetchall()}
+
+    async def link_assignment_session(self, session_id: int, student_id: int, assignment_id: str, item: str) -> None:
+        await self._exec("INSERT OR REPLACE INTO assignment_sessions (session_id, student_id, assignment_id, item) "
+                         "VALUES (?, ?, ?, ?)", session_id, student_id, assignment_id, item)
+
+    async def grade_assignment_session(self, session_id: int, grade: str) -> None:
+        await self._exec("UPDATE assignment_sessions SET grade=?, finished_at=? WHERE session_id=?",
+                         grade, _now(), session_id)
+
+    async def assignment_results(self, assignment_id: str, student_id: int | None = None) -> list[ItemResult]:
+        """Решённые номера (брошенные сессии без оценки не в счёт): лучшая оценка и время первого решения."""
+        from bot.assignment import RANK
+        sql = "SELECT student_id, item, grade, finished_at FROM assignment_sessions " \
+              "WHERE assignment_id=? AND grade IS NOT NULL"
+        args: tuple = (assignment_id,)
+        if student_id is not None:
+            sql += " AND student_id=?"
+            args += (student_id,)
+        best: dict[tuple[int, str], ItemResult] = {}
+        async with self.conn.execute(sql + " ORDER BY session_id", args) as cur:
+            for sid, item, g, at in await cur.fetchall():
+                old = best.get((sid, item))
+                if old is None:
+                    best[sid, item] = ItemResult(sid, item, g, at)
+                elif RANK[g] > RANK[old.grade]:
+                    best[sid, item] = ItemResult(sid, item, g, min(old.finished_at, at))
+        return list(best.values())
 
     async def abandon_unfinished(self) -> int:
         """Незавершённые сессии → abandoned (при старте бота). Возвращает их число."""

@@ -50,6 +50,7 @@ class Active:
     pending_method: str = "text"   # откуда pending: text | formula (фото — по pending_ocr)
     pending_ocr: str | None = None # что распознал OCR (пока не проверено) — для ocr_raw / ocr_edited
     pending_ocr_id: int | None = None  # запись ocr_requests — свяжем с попыткой
+    assignment: tuple[str, str] | None = None   # (задание, номер) — задача из /assign
 
 
 @dataclass
@@ -60,6 +61,7 @@ class Offered:
     topic: str
     level: str                     # как выбрали в меню (может быть ANY_LEVEL)
     difficulty: str                # уровень самого шаблона
+    assignment: tuple[str, str] | None = None   # (задание, номер) — задача из /assign
 
 
 # tg chat → состояние; в памяти, теряется при рестарте (сессии в БД закрывает abandon_unfinished)
@@ -163,6 +165,14 @@ async def finish(message: Message, a: Active, db: DB):
     if sm.revealed:
         lines.append(f"Ответ показан: {sm.revealed}.")
     plot = [btn("📈 Изобразить графически", f"plot:{a.session_id}")] if section_of(a.topic) == ANALYSIS else []
+    if a.assignment:                               # задание: дальше — следующий номер, а не задача темы
+        from bot.assignment import grade
+        await db.grade_assignment_session(a.session_id, grade(sm.status, sm.first_try, sm.total, sm.hints))
+        from bot.handlers.assign import after_task  # ленивый импорт: assign ↔ train
+        if await after_task(message, db, a.assignment[0], message.chat.id, lines, plot):
+            return
+        await message.answer("\n".join(lines), reply_markup=kb(plot, [btn("Дальше ▶", f"as:go:{a.assignment[0]}")]))
+        return
     await message.answer("\n".join(lines), reply_markup=kb(
         plot, [btn("Следующая задача", f"next:{a.topic}:{a.level}")], [btn("Другая тема", f"s:{section_of(a.topic)}")]))
 
@@ -290,24 +300,32 @@ async def cb_level(cb: CallbackQuery, db: DB, bank: dict[str, Template], gen: Ge
     if tpl is None:
         await cb.message.answer("По этой теме и уровню пока нет задач.")
         return
-    async with waiting(cb.message, "Готовлю задачу…"):
+    # во «Вразнобой» настоящую тему не показываем — она подсказывает метод
+    await offer(cb.message, db, gen, tpl, topic, level, retry=cb.data,
+                title=f"{escape(topic_title(topic))}, уровень {tpl.difficulty}.")
+
+
+async def offer(message: Message, db: DB, gen: GenPool, tpl: Template, topic: str, level: str, *, retry: str,
+                title: str, extra_rows: tuple = (), assignment: tuple[str, str] | None = None) -> bool:
+    """Сгенерировать задачу и показать условие с выбором хода решения. False — генерация не удалась."""
+    chat = message.chat.id
+    async with waiting(message, "Готовлю задачу…"):
         try:
             inst = await gen.instance(tpl, secrets.randbits(32))
         except GenError:                              # прошлую задачу не закрываем: новой нет
-            await cb.message.answer(GEN_FAILED, reply_markup=kb([btn("Ещё раз", cb.data)]))
-            return
+            await message.answer(GEN_FAILED, reply_markup=kb([btn("Ещё раз", retry)]))
+            return False
         await close_current(chat, db)
         from bot.handlers.blitz import cancel_blitz   # ленивый импорт: train ↔ blitz
         cancel_blitz(chat)
         iid = await db.save_instance(inst, tpl.topic, tpl.difficulty)
-        OFFERED[chat] = Offered(inst, iid, topic, level, tpl.difficulty)
+        OFFERED[chat] = Offered(inst, iid, topic, level, tpl.difficulty, assignment)
         LAST_TPL[chat] = tpl.id
-        # во «Вразнобой» настоящую тему не показываем — она подсказывает метод
         task = f" {escape(inst.task_text)}." if inst.task_text else ""
-        await send_formula(cb.message, inst.statement_latex,
-                           caption=f"{escape(topic_title(topic))}, уровень {tpl.difficulty}.{task} Как будешь решать?",
+        await send_formula(message, inst.statement_latex, caption=f"{title}{task} Как будешь решать?",
                            markup=kb([btn("По шагам", "path:steps")] * inst.steps + [btn("Сразу ответ", "path:direct")] * inst.direct,
-                                     cheat_row(topic), EXIT_ROW))
+                                     cheat_row(topic), *extra_rows, EXIT_ROW))
+    return True
 
 
 @router.callback_query(F.data.startswith("path:"))
@@ -327,7 +345,9 @@ async def cb_path(cb: CallbackQuery, db: DB, bank: dict[str, Template]):
     session = TrainSession(off.inst, seed=off.instance_id, check=bot_check, free_input=off.difficulty == "C" and not (tpl and tpl.analysis),
                            direct=cb.data == "path:direct", method_step=method_step)
     sid = await db.start_session(st.id, off.instance_id, session.mode)
-    a = Active(session, sid, off.topic, off.level)
+    if off.assignment:
+        await db.link_assignment_session(sid, st.id, *off.assignment)
+    a = Active(session, sid, off.topic, off.level, assignment=off.assignment)
     ACTIVE[cb.message.chat.id] = a
     await show_prompt(cb.message, a, db)
 
@@ -365,6 +385,10 @@ async def after_drop(message: Message, chat_id: int, db: DB):
     where = a or off
     if not await close_current(chat_id, db):
         await message.answer("Сейчас нет задачи. /train — выбрать.")
+        return
+    if where.assignment:
+        await message.answer("Задача закрыта — в задании она осталась нерешённой.",
+                             reply_markup=kb([btn("К заданию ▶", f"as:go:{where.assignment[0]}")]))
         return
     await message.answer("Задача закрыта.", reply_markup=kb(
         [btn("Другая задача этой темы", f"next:{where.topic}:{where.level}")], [btn("Меню тем", f"s:{section_of(where.topic)}")]))

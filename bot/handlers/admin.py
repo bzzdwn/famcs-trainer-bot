@@ -1,4 +1,4 @@
-"""Команды преподавателя: /students, /rename, /kick, /broadcast, /reload, /preview, /export, /ocrdump. Доступны только ADMIN_TG_ID."""
+"""Команды преподавателя: /students, /rename, /kick, /broadcast, /assign, /reload, /preview, /export, /ocrdump. Доступны только ADMIN_TG_ID."""
 import asyncio
 import logging
 from datetime import datetime
@@ -11,6 +11,7 @@ from aiogram.types import BufferedInputFile, CallbackQuery, InlineKeyboardButton
 
 from bot import commands
 from bot.bank import reload_bank
+from bot.assignment import AssignmentError, assignments_path, load_assignments
 from bot.broadcast import BroadcastError, broadcast, recipients, validate_text
 from bot.config import Settings
 from bot.db import DB, DuplicateStudent
@@ -21,6 +22,10 @@ from bot.render import render_lines
 from bot.ocrdump import build_ocr_dump
 from bot.waiting import waiting
 from bot.registration import InvalidName, normalize_name
+
+
+def btn(text: str, data: str) -> InlineKeyboardButton:
+    return InlineKeyboardButton(text=text, callback_data=data)
 
 
 def make_router(admin_tg_id: int) -> Router:
@@ -111,14 +116,76 @@ def make_router(admin_tg_id: int) -> Router:
             stock.reset()                            # серии блица собраны по старым шаблонам
         await message.answer(("✅ " if ok else "❌ Банк не изменён.\n") + escape(msg))
 
+    @router.message(Command("assign"))
+    async def cmd_assign(message: Message, command: CommandObject, db: DB, bank: dict, settings: Settings):
+        from bot.handlers.assign import intro_text   # ленивый импорт: assign тянет train
+        try:
+            alls = load_assignments(assignments_path(settings), bank)
+        except AssignmentError as e:
+            await message.answer(f"❌ data/assignments.yaml: {escape(str(e))}")
+            return
+        args = (command.args or "").split()
+        aid = args.pop(0) if args and not args[0].isdigit() else (list(alls)[-1] if alls else None)
+        if len(args) > 1 or (args and not args[0].isdigit()):
+            await message.answer("Формат: /assign [задание] [id студента из /students]")
+            return
+        a = alls.get(aid) if aid else None
+        if a is None:
+            have = ", ".join(alls) or "—"
+            await message.answer(f"Нет задания {escape(aid or '')}. Есть: {escape(have)}")
+            return
+        if args:
+            st = next((s for s in await db.list_students() if s.id == int(args[0])), None)
+            if st is None:
+                await message.answer("Нет студента с таким id (см. /students).")
+                return
+            send = btn(f"Отправить: {st.full_name}", f"as:to:{st.id}:{a.id}")
+            who = escape(st.full_name)
+        else:
+            n = len(recipients(await db.list_students(), admin_tg_id))
+            send = btn(f"Разослать всем ({n})", f"as:send:{a.id}")
+            who = f"все студенты ({n})"
+        await message.answer(
+            f"{intro_text(a)}\n\n<i>Разминка: {len(a.warmup)} вопр., задач: {len(a.items)}. Кому: {who}.</i>",
+            reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+                [send], [btn("Пройти самому", f"as:go:{a.id}")], [btn("Отмена", "as:cancel")]]))
+
+    @router.callback_query(F.data.startswith("as:send:") | F.data.startswith("as:to:") | (F.data == "as:cancel"))
+    async def cb_assign(cb: CallbackQuery, db: DB, bank: dict, settings: Settings):
+        from bot.handlers.assign import get, intro_kb, intro_text
+        await cb.answer()
+        await cb.message.edit_reply_markup(reply_markup=None)
+        if cb.data == "as:cancel":
+            await cb.message.answer("Рассылка задания отменена.")
+            return
+        parts = cb.data.split(":")
+        a = get(settings, bank, parts[-1])
+        if a is None:
+            await cb.message.answer("Задание не найдено — проверь data/assignments.yaml.")
+            return
+        students = recipients(await db.list_students(), admin_tg_id) if parts[1] == "send" else \
+            [s for s in await db.list_students() if s.id == int(parts[2])]
+        text, markup = intro_text(a), intro_kb(a, bank)
+        async with waiting(cb.message, "Рассылаю задание…"):
+            rep = await broadcast(students, text, lambda tg_id, t: cb.bot.send_message(tg_id, t, reply_markup=markup))
+        msg = f"Доставлено: {rep.delivered}."
+        if rep.failed:
+            msg += " Не доставлено: " + escape(", ".join(rep.failed))
+        await cb.message.answer(msg)
+
     @router.message(Command("export"))
-    async def cmd_export(message: Message, db: DB, bank: dict):
+    async def cmd_export(message: Message, db: DB, bank: dict, settings: Settings):
+        try:
+            alls = load_assignments(assignments_path(settings), bank)
+        except AssignmentError:
+            alls = {}
         async with waiting(message, "Собираю отчёт…"):
-            data = await collect(db, bank)
+            data = await collect(db, bank, assignments=alls)
             xlsx = await asyncio.to_thread(build_xlsx, data)
         await message.answer_document(
             BufferedInputFile(xlsx, f"export_{datetime.now():%Y%m%d_%H%M}.xlsx"),
-            caption=f"Студентов: {len(data.students)}. Листы: Студенты, Шаблоны, Блиц, Вразнобой")
+            caption=f"Студентов: {len(data.students)}. Листы: Студенты, Шаблоны, Блиц, Вразнобой"
+                    + (", Задание" if data.assignment else ""))
 
     @router.message(Command("preview"))
     async def cmd_preview(message: Message, command: CommandObject, bank: dict):

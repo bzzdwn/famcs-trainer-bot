@@ -15,7 +15,7 @@ from bot.db import DB
 from bot.genpool import BlitzStock, BlitzStocks, GenPool
 from bot.topics import INTEGRALS, LIMITS
 from bot.ocr import YandexOcr
-from bot.handlers import admin, blitz, me, start, train
+from bot.handlers import admin, assign, blitz, me, start, train
 from core.checker import check_with_timeout, shutdown_pool
 from core.templates import load_templates
 
@@ -51,7 +51,7 @@ async def main() -> None:
     gen = GenPool()                                  # sympy-генерация — в отдельном процессе
     stock = BlitzStocks({INTEGRALS: BlitzStock(gen, bank), LIMITS: BlitzStock(gen, bank, section=LIMITS)})
     dp = Dispatcher(storage=MemoryStorage(), db=db, bank=bank, settings=settings, ocr=ocr, gen=gen, stock=stock)
-    dp.include_routers(admin.make_router(settings.admin_tg_id), start.router, blitz.router, me.router,
+    dp.include_routers(admin.make_router(settings.admin_tg_id), start.router, blitz.router, me.router, assign.router,
                        train.router)   # train последним: в нём перехват любого текста
     await commands.set_default(bot)                     # гости: /start, /help
     await commands.set_for_chat(bot, settings.admin_tg_id,
