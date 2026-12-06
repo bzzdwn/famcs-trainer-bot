@@ -65,6 +65,9 @@ def test_generates_renders_and_plots(tid):
 def test_cards_fit(tid):
     for i in unique(tid)[:3]:
         for c in i.checkpoints:
+            if c.type == "multi":                    # галочки — текст кнопок, не карточка
+                assert all(len(c.labels[o]) <= 30 for o in c.options)
+                continue
             if c.labels:
                 keys = list(c.options) if c.type == "choice" else [c.expected, *c.distractors]
                 png = render_options([c.labels[k] for k in keys])

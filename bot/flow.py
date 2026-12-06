@@ -8,7 +8,7 @@ from typing import Callable
 
 import sympy as sp
 
-from core.checker import OK, WRONG, Verdict
+from core.checker import OK, PARSE_ERROR, WRONG, Verdict
 from core.generator import Instance
 from core.hints import Hint, answer_hints
 from core.latex import ru_latex
@@ -46,6 +46,9 @@ def _list_latex(kind: str, raw: str) -> str:
     ivs = parse_intervals(raw)
     return r",\ ".join(rf"({_value_latex(a)};\ {_value_latex(b)})" for a, b in ivs) if ivs else r"\varnothing"
 
+NOTE_MULTI_EXTRA = "Есть лишняя точка"
+NOTE_MULTI_MISSING = "Отмечены не все точки"
+
 
 @dataclass(frozen=True)
 class MethodStep:
@@ -67,6 +70,7 @@ class Prompt:
     formulas: bool = False         # True → options — формулы, рисуем карточкой
     context: str | None = None     # предел: LaTeX текущей дроби, о которой вопрос
     hidden: tuple[int, ...] = ()   # варианты, убранные подсказкой (номера остальных не меняются)
+    selected: tuple[int, ...] = () # multi: отмеченные галочки
 
 
 @dataclass(frozen=True)
@@ -112,6 +116,7 @@ class TrainSession:
         self._answer_hints: tuple[bool, tuple[Hint, ...]] | None = None   # (direct, уровни) — считаем один раз
         self._level = 0                        # сколько уровней подсказок взято на текущем шаге
         self._hidden: tuple[int, ...] = ()     # неверные варианты, убранные подсказкой
+        self._sel: set[int] = set()            # multi: отмеченные галочки текущего шага
         self._hints: set[int] = set()
         self._results: list[str] = []          # first_try | later | revealed | skipped
         self._dropped = False
@@ -161,6 +166,9 @@ class TrainSession:
             m = self._method
             return Prompt("buttons", METHOD_IDX, "method", m.prompt, m.options, hidden=self._hidden)
         cp = self._cp
+        if cp.type == "multi":
+            return Prompt("multi", self._idx, "multi", cp.prompt, tuple(cp.labels[o] for o in cp.options),
+                          context=self._context(), selected=tuple(sorted(self._sel)))
         if self._idx in self._buttons:
             labels = self._buttons[self._idx][0]
             return Prompt("buttons", self._idx, cp.type, cp.prompt, labels, formulas=cp.type != "choice" or bool(cp.labels),
@@ -193,6 +201,8 @@ class TrainSession:
         cp = self._cp
         if cp.type == "choice":
             return cp.labels[cp.correct[0]] if cp.labels else cp.correct[0]
+        if cp.type == "multi":
+            return ", ".join(cp.labels[o] for o in cp.options if o in cp.correct)
         if cp.type in ("points", "intervals"):
             return _list_latex(cp.type, cp.expected or "нет")
         if cp.type == "antiderivative":
@@ -222,6 +232,7 @@ class TrainSession:
 
     def _reset_hints(self) -> None:
         self._level, self._hidden = 0, ()
+        self._sel = set()
 
     def _where(self) -> tuple[int, str]:
         """(номер для лога, тип) текущего шага; у предела — роль шага (type, reduce, lhopital, value)."""
@@ -277,6 +288,31 @@ class TrainSession:
         cp = self._cp
         note = NOTE_METHOD_ALT if srcs[i] in cp.alternatives else None if i in correct else (cp.notes or {}).get(srcs[i])
         return self._register(Verdict(OK if i in correct else WRONG, note), srcs[i], "button")
+
+    def toggle(self, i: int) -> Prompt:
+        """Галочка i на шаге multi: поставить / снять. Попытку не тратит."""
+        self._ensure("multi")
+        if not 0 <= i < len(self._cp.options):
+            raise ValueError(f"нет галочки {i}")
+        self._sel ^= {i}
+        return self.current()
+
+    def submit(self) -> Outcome:
+        """«Ответить» на шаге multi: верно — только точный набор. Галочки после ошибки не сбрасываем."""
+        self._ensure("multi")
+        cp = self._cp
+        if not self._sel:
+            return self._register(Verdict(PARSE_ERROR, "Отметь хотя бы одну точку"), "", "button")
+        chosen = {cp.options[i] for i in self._sel}
+        right = set(cp.correct)
+        raw = "; ".join(cp.labels[o] for o in cp.options if o in chosen)
+        if chosen == right:
+            verdict = Verdict(OK)
+        elif chosen - right:
+            verdict = Verdict(WRONG, NOTE_MULTI_EXTRA)
+        else:
+            verdict = Verdict(WRONG, NOTE_MULTI_MISSING)
+        return self._register(verdict, raw, "button")
 
     def preview(self, raw: str) -> Preview:
         """Разбор ввода для «Ты имел в виду это?» — до проверки."""

@@ -34,6 +34,23 @@ def right(s, i):
     return p.options.index(want)
 
 
+def step_right(s, i):
+    """Верно ответить на текущий шаг: кнопкой или галочками («подозрительные точки»)."""
+    if s.current().kind == "multi":
+        c = cur(s, i)
+        for k, o in enumerate(c.options):
+            if o in c.correct:
+                s.toggle(k)
+        return s.submit()
+    return s.answer_button(right(s, i))
+
+
+def to_choice(s, i):
+    """Пройти шаги до первого выбора из формул (после f′ и галочек)."""
+    while not (s.current().kind == "buttons" and cur(s, i).type == "choice"):
+        step_right(s, i)
+
+
 # --- по шагам: только кнопки --------------------------------------------------------------
 
 @pytest.mark.parametrize("key", ["mono", "extr", "segment", "sup", "sequence", "periodic"])
@@ -41,8 +58,8 @@ def test_steps_are_all_buttons_and_skip_direct_finals(key):
     i, s = session(key)
     n = 0
     while not s.finished:
-        assert s.current().kind == "buttons"
-        assert s.answer_button(right(s, i)).verdict.status == OK
+        assert s.current().kind in ("buttons", "multi")                          # ввода по шагам нет
+        assert step_right(s, i).verdict.status == OK
         n += 1
     steps = [c for c in i.checkpoints if not c.direct_only]
     assert n == len(steps)
@@ -52,7 +69,7 @@ def test_steps_are_all_buttons_and_skip_direct_finals(key):
 
 def test_choice_options_are_formulas():
     i, s = session("extr")
-    s.answer_button(right(s, i))                                     # f′
+    to_choice(s, i)                                                  # f′, точки → знаки f′
     p = s.current()
     c = cur(s, i)
     assert p.formulas and set(p.options) == {c.labels[o] for o in c.options}
@@ -60,7 +77,7 @@ def test_choice_options_are_formulas():
 
 def test_reveal_of_choice_shows_formula_not_key():
     i, s = session("extr")
-    s.answer_button(right(s, i))
+    to_choice(s, i)
     c = cur(s, i)
     out = s.reveal()
     assert out.answer == c.labels[c.correct[0]]
@@ -68,10 +85,11 @@ def test_reveal_of_choice_shows_formula_not_key():
 
 def test_wrong_button_three_times_reveals():
     i, s = session("mono")
-    s.answer_button(right(s, i))
+    to_choice(s, i)
+    at = s.current().idx
     wrong = next(k for k in range(4) if k != right(s, i))
     outs = [s.answer_button(wrong) for _ in range(3)]
-    assert outs[-1].forced_reveal and s.current().idx == 2
+    assert outs[-1].forced_reveal and s.current().idx == at + 1
 
 
 # --- «Сразу ответ»: вводы подряд --------------------------------------------------------------

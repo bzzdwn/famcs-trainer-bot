@@ -1,5 +1,6 @@
 """Задача «исследование функции» → точки. По шагам — кнопки (choice / expr), в конце финалы «Сразу ответ» (direct_only)."""
 import math
+import re
 import random
 
 import sympy as sp
@@ -182,31 +183,63 @@ def _outside_stationary(t: _Task, st: Study, x) -> list:
     return [s for s in sol if s.is_real and not lo < _num(s) < hi]
 
 
+MULTI_MAX, MULTI_TRAPS, BUTTON_MAX = 6, 2, 30
+
+
+def _plain(p) -> str:
+    """Точка для текста кнопки: (17 − sqrt(13))/6 → «(17 − √13)/6», 2*pi/3 → «2π/3»."""
+    e = sp.together(p) if isinstance(p, sp.Basic) and not p.is_Rational else p
+    out = re.sub(r"sqrt\((\d+)\)", r"√\1", str(e)).replace("sqrt(", "√(")
+    out = out.replace("pi", "π").replace("*", "").replace(" - ", " − ").replace("-", "−")
+    out = re.sub(r"(^|\()−([^()\s]+) \+ ([^()]+?)(\)|$)", r"\1\3 − \2\4", out)    # −1 + √2 → √2 − 1
+    return re.sub(r"(^|\()(√\w+) \+ (\d+)(\)|$)", r"\1\3 + \2\4", out)              # √13 + 11 → 11 + √13
+
+
+TRAP_MAX = 18
+
+
+def _nice(label: str) -> bool:
+    """Ловушка читается с одного взгляда: без функций (atan…) и коротко."""
+    return len(label) <= TRAP_MAX and not re.search(r"[a-zA-Z]{2,}", label)
+
+
 def _crit_point(t: _Task, st: Study, x, interior_only: bool = False) -> CheckpointInstance:
+    """Галочки: у каждой точки-кандидата своя кнопка; ловушки — типичные ошибки (разрыв, вне промежутка, f = 0)."""
     pts = [p.x for p in st.points]
-    right = _pt_list(pts)
-    nondiff = [p.x for p in st.points if p.kind == "nondiff"]
-    variants = []
-    if nondiff:
-        variants.append([p for p in pts if p not in nondiff])                      # забыл, где f′ не существует
-    if st.breaks:
-        variants.append(sorted(pts + list(st.breaks), key=_num))                    # взял точку вне D(f)
-    out = _outside_stationary(t, st, x)
-    if out:
-        variants.append(sorted(pts + out, key=_num))                                # точка вне промежутка
-    roots = [r for r in _roots_of_f(t, t.f, x) if r not in pts]
-    if roots and len(roots) <= 3 and all(len(_L(r)) <= 14 for r in roots):
-        variants.append(sorted(set(roots), key=_num))                               # f = 0 вместо f′ = 0
-    for k in range(len(pts)):
-        variants.append(pts[:k] + pts[k + 1:])                                      # потерял точку
-    variants += [sorted(pts + [p + 1], key=_num) for p in pts[:2]] + [[sp.S.Zero], [sp.S.One], [-sp.S.One]]
-    prompt = "Какие точки подозрительны на экстремум?" if not interior_only else "Какие подозрительные точки лежат внутри промежутка?"
+    prompt = "Отметь все точки, подозрительные на экстремум" if not interior_only else \
+        "Отметь подозрительные точки внутри промежутка"
     if t.period is not None:                    # cos x = −1 — это π + 2πk: точки берём на одном периоде
         w0 = t.lo if t.lo.is_finite else sp.S.Zero
         prompt += (f" (рассматриваем x ∈ [{_txt(w0)}; {_txt(w0 + t.period)}) — дальше всё повторяется "
                    f"с периодом {_txt(t.period)})")
-    hint = "Подозрительные: f′(x) = 0 и точки, где f определена, а f′ не существует. Точки вне области определения не берём."
-    return _choice(prompt, hint, "crit", right, [_pt_list(v) for v in variants], t.var, "crit")
+    hint = "Подозрительные: f′(x) = 0 и точки, где f определена, а f′ не существует. Точки вне области определения " \
+           "и вне промежутка не берём."
+    if not pts:                                 # подозрительных нет — галочкам нечего отмечать: выбор с ∅
+        return _choice(prompt.replace("Отметь все точки, подозрительные", "Какие точки подозрительны")
+                       .replace("Отметь подозрительные точки", "Какие подозрительные точки лежат") + "?",
+                       hint, "crit", NONE_LATEX, [_pt_list([sp.S.Zero]), _pt_list([sp.S.One]), _pt_list([-sp.S.One])],
+                       t.var, "crit")
+    traps = list(st.breaks) + _outside_stationary(t, st, x)
+    traps += [r for r in _roots_of_f(t, t.f, x) if r not in pts]
+    traps += [q for p in pts for q in (p + 1, p - 1)] + [sp.S.Zero, sp.S.One, -sp.S.One, sp.Integer(2)]
+    total = min(MULTI_MAX, max(4, len(pts) + MULTI_TRAPS + 1))
+    chosen: list = []
+    for q in traps:
+        q = sp.nsimplify(q) if isinstance(q, float) else sp.sympify(q)
+        if len(pts) + len(chosen) >= total:
+            break
+        if not q.is_real or any(sp.simplify(q - p) == 0 for p in pts + chosen) or not _nice(f"x = {_plain(q)}"):
+            continue
+        chosen.append(q)
+    if len(chosen) < MULTI_TRAPS or any(len(f"x = {_plain(p)}") > BUTTON_MAX for p in pts):
+        raise _NoOptions("crit: не набралось галочек")
+    cands = sorted(pts + chosen, key=_num)
+    keys = [f"p{k}" for k in range(len(cands))]
+    labels = {k: f"x = {_plain(c)}" for k, c in zip(keys, cands)}
+    correct = tuple(k for k, c in zip(keys, cands) if any(c == p for p in pts))
+    # expected — LaTeX верного набора: для лесенки подсказок «Сразу ответ» (кнопки и проверка — по ключам)
+    return CheckpointInstance("multi", prompt, hint, t.var, DEFAULT_DOMAIN, expected=_pt_list(pts),
+                              options=tuple(keys), correct=correct, labels=labels, role="crit")
 
 
 def _signs_point(t: _Task, st: Study) -> CheckpointInstance:
@@ -473,6 +506,8 @@ LADDER_TEXT = {"deriv": "Производная:", "crit": "Подозрител
 
 
 def _right_label(c: CheckpointInstance) -> str:
+    if c.type == "multi":
+        return c.expected
     return c.labels[c.correct[0]] if c.type == "choice" else c.labels[c.expected]
 
 

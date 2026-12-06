@@ -19,7 +19,7 @@ from aiogram.types import (BufferedInputFile, CallbackQuery, InlineKeyboardButto
 
 from bot.config import Settings
 from bot.db import DB
-from bot.flow import HIDE_TEXT, NOT_SPENT, Outcome, TrainSession
+from bot.flow import HIDE_TEXT, METHOD_IDX, NOT_SPENT, Outcome, TrainSession
 from bot.formula import FormulaError, formula_keyboard, parse_webapp_data
 from bot.genpool import GEN_FAILED, GenError, GenPool
 from bot.ocr import OcrError, YandexOcr
@@ -111,6 +111,25 @@ def answer_rows(p) -> list[list[InlineKeyboardButton]]:
     return [[btn(p.options[i], f"b:{i}")] for i in shown]
 
 
+def multi_rows(p) -> list[list[InlineKeyboardButton]]:
+    """Галочки: по кнопке на точку (☐/☑) и «Ответить»."""
+    return [[btn(("☑ " if i in p.selected else "☐ ") + o, f"m:{i}")] for i, o in enumerate(p.options)] + [
+        [btn("✔ Ответить", "m:ok")]]
+
+
+def plain_answer(a: "Active", idx: int, old: bool) -> bool:
+    """Ответ шага — текст, а не формула для картинки. old — прежнее правило места вызова (пределы не трогаем);
+    поверх: галочки — всегда текст, варианты-формулы (labels у choice) — всегда картинка."""
+    if idx == METHOD_IDX:
+        return old
+    cp = a.session.inst.checkpoints[idx]
+    if cp.type == "multi":
+        return True
+    if cp.type == "choice" and cp.labels:
+        return False
+    return old
+
+
 def help_rows(a: Active) -> list[list[InlineKeyboardButton]]:
     rows = [[btn("💡 Подсказка", "hint"), btn("Показать ответ", "reveal")]]
     if a.session.direct and a.session.inst.steps:
@@ -137,6 +156,14 @@ async def show_prompt(message: Message, a: Active, db: DB, after_wrong: bool = F
         await finish(message, a, db)
         return
     extra = (help_rows(a) if after_wrong else [HINT_ROW]) + [cheat_row(a.topic)]
+    if p.kind == "multi":
+        markup = kb(*multi_rows(p), *extra, EXIT_ROW)
+        if p.context and not after_wrong:                 # f′ — над галочками, чтобы искать её нули
+            await send_formula(message, p.context, caption=escape(p.text), markup=markup)
+        else:
+            await message.answer(escape(p.text) if not after_wrong else "Поправь галочки и нажми «Ответить».",
+                                 reply_markup=markup)
+        return
     if p.kind == "buttons":
         markup = kb(*answer_rows(p), *extra, EXIT_ROW)
         if p.formulas:
@@ -201,7 +228,8 @@ async def react(message: Message, a: Active, db: DB, out: Outcome):
     text = "❌ " + escape(note or DIAG.get(status, "Неверно."))
     if out.forced_reveal:
         await message.answer(text + "\nПопытки кончились, вот ответ:")
-        await send_answer(message, out.answer, out.log.get("checkpoint_type") in ("choice", "method"))
+        await send_answer(message, out.answer, plain_answer(a, out.log["checkpoint_idx"],
+                                                            out.log.get("checkpoint_type") in ("choice", "method")))
         await show_prompt(message, a, db)
     else:
         await message.answer(text)
@@ -431,6 +459,39 @@ async def cb_button(cb: CallbackQuery, db: DB):
     await react(cb.message, a, db, out)
 
 
+@router.callback_query(F.data.startswith("m:"))
+async def cb_multi(cb: CallbackQuery, db: DB):
+    """Галочки: m:<i> — поставить / снять (правим кнопки того же сообщения), m:ok — проверить набор."""
+    a = await active_or_stale(cb)
+    if not a:
+        return
+    try:
+        if cb.data == "m:ok":
+            out = a.session.submit()
+        else:
+            p = a.session.toggle(int(cb.data[2:]))
+    except (ValueError, RuntimeError):
+        await cb.answer("Эта кнопка уже неактуальна", show_alert=True)
+        return
+    if cb.data != "m:ok":
+        await cb.answer()
+        old = cb.message.reply_markup.inline_keyboard if cb.message.reply_markup else None
+        if old:                                           # остальные кнопки (подсказка, выход…) — как были
+            fresh = {r[0].callback_data: r for r in multi_rows(p)}
+            rows = [fresh.get(r[0].callback_data, r) if r and r[0].callback_data else r for r in old]
+        else:
+            rows = [*multi_rows(p), HINT_ROW, cheat_row(a.topic), EXIT_ROW]
+        await cb.message.edit_reply_markup(reply_markup=kb(*rows))
+        return
+    if out.verdict.status in NOT_SPENT:
+        await cb.answer(out.verdict.note or "Отметь точки", show_alert=True)
+        return
+    await cb.answer()
+    await cb.message.edit_reply_markup(reply_markup=None)
+    await log(db, a, out)
+    await react(cb.message, a, db, out)
+
+
 async def ask_confirm(message: Message, a: Active, raw: str, method: str) -> bool:
     """Превью «Ты имел в виду это?» для текста и редактора. False — запись не разобрана (попытка не тратится)."""
     prev = a.session.preview(raw)
@@ -598,7 +659,7 @@ async def cb_reveal(cb: CallbackQuery, db: DB):
         return
     await cb.answer()
     await cb.message.edit_reply_markup(reply_markup=None)
-    is_label = a.session.current().cp_type in ("choice", "method")
+    is_label = plain_answer(a, a.session.current().idx, a.session.current().cp_type in ("choice", "method"))
     out = a.session.reveal()
     await log(db, a, out)
     await send_answer(cb.message, out.answer, is_label)

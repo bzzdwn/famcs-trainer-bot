@@ -55,6 +55,8 @@ def test_steps_are_buttons_with_one_right_option(key):
             continue
         if c.role == "deriv":                       # f′ — формулы: эталон + 3 дистрактора
             assert c.type == "expr" and len(set(c.distractors)) == 3 and c.expected not in c.distractors
+        elif c.type == "multi":                     # подозрительные точки — галочки (tests/test_multi.py)
+            assert c.correct and set(c.correct) <= set(c.options) and set(c.labels) == set(c.options)
         else:
             assert c.type == "choice" and len(set(c.options)) == 4 and len(c.correct) == 1 and c.correct[0] in c.options
             assert c.labels and set(c.labels) == set(c.options)          # варианты — LaTeX, рисуем картинкой
@@ -83,14 +85,14 @@ def opts(i, role):
     return c, [c.labels[o] for o in c.options if o not in c.correct]
 
 
-def test_1436_crit_trap_forgets_nondiff_point():
-    c, wrong = opts(inst("extr"), "crit")
-    assert any("1" not in w for w in wrong)                   # набор без x = 1, где f′ не существует
+def test_1436_crit_nondiff_point_is_right():
+    c = next(c for c in inst("extr").checkpoints if c.role == "crit")
+    assert "x = 1" in {c.labels[k] for k in c.correct}       # f′ не существует в x = 1 — её тоже отмечают
 
 
 def test_1448_crit_trap_takes_point_outside_segment():
     c, wrong = opts(inst("segment"), "crit")
-    assert any("-1" in w for w in wrong)
+    assert "x = −1" in wrong
 
 
 def test_1431_classify_trap_extremum_at_odd_root():
@@ -179,4 +181,4 @@ def test_periodic_crit_prompt_names_window(f, on, period, window):
 
 def test_non_periodic_crit_prompt_unchanged():
     c = next(c for c in inst("extr").checkpoints if c.role == "crit")
-    assert c.prompt == "Какие точки подозрительны на экстремум?"
+    assert c.prompt == "Отметь все точки, подозрительные на экстремум"

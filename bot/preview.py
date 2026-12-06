@@ -8,7 +8,8 @@ from core.templates import Template
 
 MAX_N = 10
 CTYPE_RU = {"choice": "выбор", "expr": "выражение", "transformed_integrand": "интеграл после замены",
-            "antiderivative": "ответ", "value": "значение", "points": "точки", "intervals": "промежутки"}
+            "antiderivative": "ответ", "value": "значение", "points": "точки", "intervals": "промежутки",
+            "multi": "точки (галочки)"}
 
 
 @dataclass(frozen=True)
@@ -39,6 +40,10 @@ def preview_items(tpl: Template, n: int = 5, seed: int = 0) -> list[PreviewItem]
             if cp.type == "choice" and cp.labels:          # исследование: варианты — формулы по ключам
                 wrong = tuple(cp.labels[o] for o in cp.options if o not in cp.correct)
                 steps.append(PreviewStep(title, cp.prompt, cp.labels[cp.correct[0]], wrong, True))
+            elif cp.type == "multi":
+                right = ", ".join(cp.labels[o] for o in cp.options if o in cp.correct)
+                wrong = tuple(cp.labels[o] for o in cp.options if o not in cp.correct)
+                steps.append(PreviewStep(title, cp.prompt, right, wrong, False))
             elif cp.type == "choice":
                 steps.append(PreviewStep(title, cp.prompt, " / ".join(cp.correct), (), False))
             elif cp.type in ("points", "intervals"):
@@ -60,5 +65,5 @@ def preview_lines(item: PreviewItem) -> list[str]:
     for st in item.steps:
         lines.append(f"{st.title}: {st.prompt}")
         lines.append(f"    ✅ ${st.correct}$" if st.is_formula else f"    ✅ {st.correct}")
-        lines.extend(f"    ❌ ${d}$" for d in st.distractors)
+        lines.extend(f"    ❌ ${d}$" if st.is_formula else f"    ❌ {d}" for d in st.distractors)
     return lines
