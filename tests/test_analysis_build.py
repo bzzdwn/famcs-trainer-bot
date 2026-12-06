@@ -163,3 +163,20 @@ def test_yaml_bare_on_key():
     r = yaml.safe_load("id: an_x\ntopic: analysis.extr\ndifficulty: A\nvar: x\n"
                        "analysis: {task: extr, f: 'x**2', on: ['-oo', 'oo']}\n")
     assert parse_template(r).analysis.on == ("-oo", "oo")
+
+
+@pytest.mark.parametrize("f, on, period, window", [
+    ("cos(x) + cos(2*x)/2", ["0", "2*pi"], "2*pi", "[0; 2π)"),                # 1440
+    ("x + sin(x)", ["-oo", "oo"], "2*pi", "[0; 2π)"),                         # 1272: f′ = 1 + cos x
+    ("x + sin(2*x)/2", ["-oo", "oo"], "pi", "[0; π)"),
+])
+def test_periodic_crit_prompt_names_window(f, on, period, window):
+    """cos x = −1 — это π + 2πk: в вопросе сказано, на каком промежутке ищем точки."""
+    t = parse_template(raw("mono", f, on, {"inc": ["(-oo; oo)"], "dec": []}, 1, period=period))
+    c = next(c for c in generate(t, 0).checkpoints if c.role == "crit")
+    assert window in c.prompt and "период" in c.prompt
+
+
+def test_non_periodic_crit_prompt_unchanged():
+    c = next(c for c in inst("extr").checkpoints if c.role == "crit")
+    assert c.prompt == "Какие точки подозрительны на экстремум?"

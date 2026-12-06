@@ -66,6 +66,11 @@ class _Task:
         return lo, hi
 
 
+def _txt(e) -> str:
+    """Число для обычного текста подписи: 2*pi → 2π."""
+    return str(sp.sympify(e)).replace("*", "").replace("pi", "π")
+
+
 def _L(e) -> str:
     return ru_latex(e) if isinstance(e, sp.Basic) else str(e)
 
@@ -196,6 +201,10 @@ def _crit_point(t: _Task, st: Study, x, interior_only: bool = False) -> Checkpoi
         variants.append(pts[:k] + pts[k + 1:])                                      # потерял точку
     variants += [sorted(pts + [p + 1], key=_num) for p in pts[:2]] + [[sp.S.Zero], [sp.S.One], [-sp.S.One]]
     prompt = "Какие точки подозрительны на экстремум?" if not interior_only else "Какие подозрительные точки лежат внутри промежутка?"
+    if t.period is not None:                    # cos x = −1 — это π + 2πk: точки берём на одном периоде
+        w0 = t.lo if t.lo.is_finite else sp.S.Zero
+        prompt += (f" (рассматриваем x ∈ [{_txt(w0)}; {_txt(w0 + t.period)}) — дальше всё повторяется "
+                   f"с периодом {_txt(t.period)})")
     hint = "Подозрительные: f′(x) = 0 и точки, где f определена, а f′ не существует. Точки вне области определения не берём."
     return _choice(prompt, hint, "crit", right, [_pt_list(v) for v in variants], t.var, "crit")
 

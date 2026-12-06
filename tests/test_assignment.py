@@ -301,3 +301,9 @@ async def test_assign_explicit_id_and_student(w):                            # n
     st = await w.db.get_student_by_tg(STUDENT)
     await w.feed(ADMIN, text=f"/assign extremum {st.id}")
     assert f"as:to:{st.id}:extremum" in w.bot.buttons()
+
+
+def test_intro_says_how_to_return():
+    """Ушёл в /train или другую тему — вернуться к заданию можно через /me."""
+    a = load_assignments(PATH, BANK)["extremum"]
+    assert "/me" in a.intro and "Продолжить" in a.intro
