@@ -8,7 +8,7 @@ from core.templates import Template
 
 MAX_N = 10
 CTYPE_RU = {"choice": "выбор", "expr": "выражение", "transformed_integrand": "интеграл после замены",
-            "antiderivative": "ответ", "value": "значение предела"}
+            "antiderivative": "ответ", "value": "значение", "points": "точки", "intervals": "промежутки"}
 
 
 @dataclass(frozen=True)
@@ -36,8 +36,14 @@ def preview_items(tpl: Template, n: int = 5, seed: int = 0) -> list[PreviewItem]
         steps = []
         for i, cp in enumerate(inst.checkpoints):
             title = f"Шаг {i + 1} · {CTYPE_RU.get(cp.type, cp.type)}"
-            if cp.type == "choice":
+            if cp.type == "choice" and cp.labels:          # исследование: варианты — формулы по ключам
+                wrong = tuple(cp.labels[o] for o in cp.options if o not in cp.correct)
+                steps.append(PreviewStep(title, cp.prompt, cp.labels[cp.correct[0]], wrong, True))
+            elif cp.type == "choice":
                 steps.append(PreviewStep(title, cp.prompt, " / ".join(cp.correct), (), False))
+            elif cp.type in ("points", "intervals"):
+                from bot.flow import _list_latex
+                steps.append(PreviewStep(title, cp.prompt, _list_latex(cp.type, cp.expected), (), True))
             elif cp.type == "antiderivative":
                 steps.append(PreviewStep(title, cp.prompt, ru_latex(cp.reference, cp.var) + " + C", (), True))
             else:

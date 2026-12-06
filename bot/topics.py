@@ -4,8 +4,8 @@ import random
 from core.templates import Template
 
 # раздел — первая часть темы («limits.lhopital» → limits); порядок — как в меню
-INTEGRALS, LIMITS = "indef_integral", "limits"
-SECTION_NAMES = {INTEGRALS: "Интегралы", LIMITS: "Пределы"}
+INTEGRALS, LIMITS, ANALYSIS = "indef_integral", "limits", "analysis"
+SECTION_NAMES = {INTEGRALS: "Интегралы", LIMITS: "Пределы", ANALYSIS: "Исследование функции"}
 
 TOPIC_NAMES = {
     "indef_integral.basic": "Простейшие",
@@ -17,6 +17,9 @@ TOPIC_NAMES = {
     "indef_integral.trig": "Тригонометрические",
     "indef_integral.mixed": "Разные",     # Демидович § 6: метод темой не подсказан
     "limits.lhopital": "Правило Лопиталя",
+    "analysis.mono": "Монотонность",
+    "analysis.extr": "Экстремумы",
+    "analysis.global": "Наибольшее и наименьшее",
 }
 
 

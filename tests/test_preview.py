@@ -30,7 +30,7 @@ def test_preview_lines_and_render_all_templates():
     for tid, tpl in BANK.items():
         for it in preview_items(tpl, 2, seed=0):
             lines = preview_lines(it)
-            assert any("✅" in l for l in lines) and any(str(v) in lines[0] for v in it.params.values())
+            assert any("✅" in l for l in lines) and (not it.params or any(str(v) in lines[0] for v in it.params.values()))
             assert render_lines(lines).startswith(PNG_MAGIC), tid       # кириллица + формулы рендерятся
 
 

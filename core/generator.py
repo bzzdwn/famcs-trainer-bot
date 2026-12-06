@@ -39,6 +39,7 @@ class CheckpointInstance:
     extra_hints: tuple = ()            # предел: следующие уровни подсказки после hint, каждый — (текст, LaTeX)
     dead: tuple[str, ...] = ()         # reduce: верно, но неопределённость не исчезнет
     traps: dict[str, str] | None = None   # value: типичное неверное значение → диагноз
+    direct_only: bool = False          # только в «Сразу ответ» (исследование функции: по шагам — кнопки)
 
 
 @dataclass(frozen=True)
@@ -50,6 +51,8 @@ class Instance:
     checkpoints: tuple[CheckpointInstance, ...]
     steps: bool = True                 # False — только «Сразу ответ»
     limit_hints: tuple | None = None   # предел: (подсказки финала «По шагам», «Сразу ответ»), каждая — (текст, LaTeX)
+    task_text: str | None = None       # исследование функции: что найти («Найди точки экстремума»)
+    direct: bool = True                # False — только «По шагам» (доказательство: вводить нечего)
 
 
 # --- вычисление формул шаблона ------------------------------------------------
@@ -120,6 +123,10 @@ def self_check(tpl: Template, params: dict[str, int]) -> None:
         from core.limit_build import self_check_limit
         self_check_limit(tpl, params)
         return
+    if tpl.analysis:
+        from core.analysis_build import self_check_analysis
+        self_check_analysis(tpl, params)
+        return
     x = tpl.var
     xs = sp.Symbol(x, real=True)
     f = _ev(tpl.integrand, params, x, real=True)
@@ -152,6 +159,10 @@ def check_example(tpl: Template, ex) -> None:
     if tpl.limit:
         from core.limit_build import check_limit_example
         check_limit_example(tpl, ex)
+        return
+    if tpl.analysis:
+        from core.analysis_build import check_analysis_example
+        check_analysis_example(tpl, ex)
         return
     x = tpl.var
     xs = sp.Symbol(x, real=True)
@@ -192,6 +203,9 @@ def build(tpl: Template, params: dict[str, int]) -> Instance:
     if tpl.limit:
         from core.limit_build import build_limit
         return build_limit(tpl, params)
+    if tpl.analysis:
+        from core.analysis_build import build_analysis
+        return build_analysis(tpl, params)
     x = tpl.var
     f = _ev(tpl.integrand, params, x)
     cps = []

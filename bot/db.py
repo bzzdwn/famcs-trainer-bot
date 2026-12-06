@@ -137,6 +137,14 @@ class DB:
             inst.template_id, topic, difficulty, json.dumps(inst.params, sort_keys=True), _now())
         return cur.lastrowid
 
+    async def instance_by_session(self, session_id: int) -> tuple[str, dict] | None:
+        """(template_id, params) задачи сессии — чтобы пересобрать её (график по старой кнопке)."""
+        async with self.conn.execute(
+                "SELECT i.template_id, i.params_json FROM sessions s JOIN instances i ON i.id = s.instance_id "
+                "WHERE s.id = ?", (session_id,)) as cur:
+            row = await cur.fetchone()
+        return (row[0], json.loads(row[1])) if row else None
+
     async def start_session(self, student_id: int, instance_id: int, mode: str) -> int:
         cur = await self._exec("INSERT INTO sessions (student_id, instance_id, mode, started_at) VALUES (?, ?, ?, ?)",
                                student_id, instance_id, mode, _now())

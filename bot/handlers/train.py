@@ -4,6 +4,7 @@
 """
 import asyncio
 import logging
+import os
 import random
 import secrets
 import time
@@ -14,7 +15,7 @@ from io import BytesIO
 from aiogram import F, Router
 from aiogram.filters import Command
 from aiogram.types import (BufferedInputFile, CallbackQuery, InlineKeyboardButton,
-                           InlineKeyboardMarkup, Message)
+                           InlineKeyboardMarkup, Message, WebAppInfo)
 
 from bot.config import Settings
 from bot.db import DB
@@ -24,8 +25,8 @@ from bot.genpool import GEN_FAILED, GenError, GenPool
 from bot.ocr import OcrError, YandexOcr
 from bot.photo import OCR_DAILY_LIMIT, photo_attempt_fields, pick_photo_size
 from bot.render import render_options, render_or_text
-from bot.topics import (ANY_LEVEL, SECTION_NAMES, available, build_method_step, is_mix, mix_key, mix_levels,
-                        pick_template, section_of, sections, topic_title)
+from bot.topics import (ANALYSIS, ANY_LEVEL, SECTION_NAMES, available, build_method_step, is_mix, mix_key,
+                        mix_levels, pick_template, section_of, sections, topic_title)
 from bot.waiting import waiting
 from core.checker import check_with_timeout
 from core.generator import Instance
@@ -88,6 +89,14 @@ def kb(*rows: list[InlineKeyboardButton]) -> InlineKeyboardMarkup:
 HINT_ROW = [btn("💡 Подсказка", "hint")]               # есть с начала любого шага
 
 
+def cheat_row(topic: str) -> list[InlineKeyboardButton]:
+    """Шпаргалка (Mini App docs/extremum) — в задачах раздела «Исследование функции»."""
+    if section_of(topic) != ANALYSIS:
+        return []
+    url = os.getenv("EXTREMUM_URL") or Settings.extremum_url
+    return [InlineKeyboardButton(text="📖 Шпаргалка", web_app=WebAppInfo(url=url))]
+
+
 def answer_rows(p) -> list[list[InlineKeyboardButton]]:
     """Кнопки вариантов; убранные подсказкой пропускаем, номера остальных прежние."""
     shown = [i for i in range(len(p.options)) if i not in p.hidden]
@@ -125,7 +134,7 @@ async def show_prompt(message: Message, a: Active, db: DB, after_wrong: bool = F
     if p.kind == "done":
         await finish(message, a, db)
         return
-    extra = help_rows(a) if after_wrong else [HINT_ROW]
+    extra = (help_rows(a) if after_wrong else [HINT_ROW]) + [cheat_row(a.topic)]
     if p.kind == "buttons":
         markup = kb(*answer_rows(p), *extra, EXIT_ROW)
         if p.formulas:
@@ -153,8 +162,9 @@ async def finish(message: Message, a: Active, db: DB):
     lines = [f"<b>Задача разобрана.</b> С первой попытки: {sm.first_try} из {sm.total}."]
     if sm.revealed:
         lines.append(f"Ответ показан: {sm.revealed}.")
+    plot = [btn("📈 Изобразить графически", f"plot:{a.session_id}")] if section_of(a.topic) == ANALYSIS else []
     await message.answer("\n".join(lines), reply_markup=kb(
-        [btn("Следующая задача", f"next:{a.topic}:{a.level}")], [btn("Другая тема", f"s:{section_of(a.topic)}")]))
+        plot, [btn("Следующая задача", f"next:{a.topic}:{a.level}")], [btn("Другая тема", f"s:{section_of(a.topic)}")]))
 
 
 async def log(db: DB, a: Active, out: Outcome, **extra) -> int | None:
@@ -293,9 +303,11 @@ async def cb_level(cb: CallbackQuery, db: DB, bank: dict[str, Template], gen: Ge
         OFFERED[chat] = Offered(inst, iid, topic, level, tpl.difficulty)
         LAST_TPL[chat] = tpl.id
         # во «Вразнобой» настоящую тему не показываем — она подсказывает метод
+        task = f" {escape(inst.task_text)}." if inst.task_text else ""
         await send_formula(cb.message, inst.statement_latex,
-                           caption=f"{escape(topic_title(topic))}, уровень {tpl.difficulty}. Как будешь решать?",
-                           markup=kb([btn("По шагам", "path:steps")] * inst.steps + [btn("Сразу ответ", "path:direct")], EXIT_ROW))
+                           caption=f"{escape(topic_title(topic))}, уровень {tpl.difficulty}.{task} Как будешь решать?",
+                           markup=kb([btn("По шагам", "path:steps")] * inst.steps + [btn("Сразу ответ", "path:direct")] * inst.direct,
+                                     cheat_row(topic), EXIT_ROW))
 
 
 @router.callback_query(F.data.startswith("path:"))
@@ -312,12 +324,38 @@ async def cb_path(cb: CallbackQuery, db: DB, bank: dict[str, Template]):
     tpl = bank.get(off.inst.template_id)
     # во «Вразнобой» шаги шаблона выдают метод — сначала студент выбирает его сам
     method_step = build_method_step(bank, tpl) if is_mix(off.topic) and tpl and tpl.blitz_method else None
-    session = TrainSession(off.inst, seed=off.instance_id, check=bot_check, free_input=off.difficulty == "C",
+    session = TrainSession(off.inst, seed=off.instance_id, check=bot_check, free_input=off.difficulty == "C" and not (tpl and tpl.analysis),
                            direct=cb.data == "path:direct", method_step=method_step)
     sid = await db.start_session(st.id, off.instance_id, session.mode)
     a = Active(session, sid, off.topic, off.level)
     ACTIVE[cb.message.chat.id] = a
     await show_prompt(cb.message, a, db)
+
+
+# --- график после ответа (исследование функции) --------------------------------
+
+@router.callback_query(F.data.startswith("plot:"))
+async def cb_plot(cb: CallbackQuery, db: DB, bank: dict[str, Template]):
+    """По id сессии: задача пересобирается из БД — кнопка работает и в старом сообщении."""
+    from core.plot import plot_instance
+    await cb.answer()
+    try:
+        found = await db.instance_by_session(int(cb.data.split(":", 1)[1]))
+    except ValueError:
+        found = None
+    tpl = bank.get(found[0]) if found else None
+    if tpl is None or tpl.analysis is None:
+        await cb.message.answer("Не нашёл эту задачу — график построить не получится.")
+        return
+    async with waiting(cb.message, "Рисую график…"):
+        try:
+            png = await asyncio.to_thread(plot_instance, tpl, found[1])
+        except Exception:                                        # noqa: BLE001 — график необязателен
+            logging.exception("plot %s %s", tpl.id, found[1])
+            await cb.message.answer("Не получилось нарисовать график.")
+            return
+    await cb.message.answer_photo(BufferedInputFile(png, "plot.png"),
+                                  caption="Зелёным — возрастает, красным — убывает. ▲ максимум, ▼ минимум.")
 
 
 # --- выход из задачи ----------------------------------------------------------

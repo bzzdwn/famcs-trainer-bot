@@ -11,7 +11,7 @@ from core.templates import load_templates, parse_template
 from tests.test_templates import VALID
 
 BANK = {k: t for k, t in load_templates(Path(__file__).resolve().parent.parent / "data" / "templates").items()
-        if not t.limit}  # интегралы; пределы — tests/test_limit_*.py
+        if not t.limit and not t.analysis}  # интегралы; пределы и исследование — свои тесты
 UNIVERSAL = "int_trig_universal_01"
 
 

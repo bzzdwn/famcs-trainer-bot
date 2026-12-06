@@ -16,7 +16,7 @@ from core.parser import ParseError, parse_answer, parse_value, split_constant
 
 MAX_ATTEMPTS = 3
 DIRECT_VALUE_ATTEMPTS = 2          # «Сразу ответ» в пределах: 0, 1, ∞, ½ легко угадать
-FINAL = ("antiderivative", "value")      # типы последней точки
+FINAL = ("antiderivative", "value", "points", "intervals")      # типы итоговой точки (ввод ответа)
 NOT_SPENT = {"parse_error", "timeout", "approx"}   # опечатка в записи / не смогли проверить — попытка не тратится
 REVEALED = "revealed"
 
@@ -33,6 +33,18 @@ def _value_latex(v) -> str:
     """Значение предела: число, +∞ или −∞."""
     e = sp.sympify(v)
     return {sp.oo: r"+\infty", -sp.oo: r"-\infty"}.get(e) or ru_latex(e)
+
+
+def _list_latex(kind: str, raw: str) -> str:
+    """Точки «1/3; 1» или промежутки «(-oo; -1), (1; +oo)» → LaTeX для превью и показа ответа."""
+    from core.analysis import parse_intervals, parse_points
+    if not raw.strip():                        # эталон «нет» хранится пустой строкой
+        return r"\varnothing"
+    if kind == "points":
+        pts = parse_points(raw)
+        return r",\ ".join(_value_latex(p) for p in pts) if pts else r"\varnothing"
+    ivs = parse_intervals(raw)
+    return r",\ ".join(rf"({_value_latex(a)};\ {_value_latex(b)})" for a, b in ivs) if ivs else r"\varnothing"
 
 
 @dataclass(frozen=True)
@@ -105,7 +117,9 @@ class TrainSession:
         self._dropped = False
         self._start_direct = self._direct = direct
         finals = [i for i, cp in enumerate(instance.checkpoints) if cp.type in FINAL]
-        self._final = finals[-1] if finals else None
+        # исследование функции: финалы «Сразу ответ» (direct_only) — несколько вводов подряд, по шагам их нет
+        self._direct_idx = [i for i, cp in enumerate(instance.checkpoints) if cp.direct_only]
+        self._final = self._direct_idx[0] if self._direct_idx else finals[-1] if finals else None
         if direct and self._final is None:
             raise ValueError("«Сразу ответ» возможен только в задаче с итоговым ответом")
         self._final_attempts = 0               # попытки на финальной точке, потраченные в «Сразу ответ»
@@ -121,7 +135,8 @@ class TrainSession:
                 opts = list(cp.options)
                 if cp.role != "type":          # типы неопределённости — всегда в одном порядке
                     rng.shuffle(opts)
-                self._buttons[i] = (tuple(opts), tuple(opts), {k for k, o in enumerate(opts) if o in cp.correct})
+                shown = tuple(cp.labels[o] for o in opts) if cp.labels else tuple(opts)   # варианты-формулы
+                self._buttons[i] = (shown, tuple(opts), {k for k, o in enumerate(opts) if o in cp.correct})
             elif cp.type in ("expr", "transformed_integrand") and (not free_input or cp.role == "reduce"):
                 # приведение вводом не спрашиваем: исходное выражение равно своей дроби
                 srcs = [cp.expected, *cp.distractors]
@@ -148,7 +163,7 @@ class TrainSession:
         cp = self._cp
         if self._idx in self._buttons:
             labels = self._buttons[self._idx][0]
-            return Prompt("buttons", self._idx, cp.type, cp.prompt, labels, formulas=cp.type != "choice",
+            return Prompt("buttons", self._idx, cp.type, cp.prompt, labels, formulas=cp.type != "choice" or bool(cp.labels),
                           context=self._context(), hidden=self._hidden)
         return Prompt("input", self._idx, cp.type, cp.prompt, context=self._context())
 
@@ -157,13 +172,13 @@ class TrainSession:
         if self._direct or not self._cp.role:
             return None
         for c in reversed(self.inst.checkpoints[:self._idx]):
-            if c.labels:
+            if c.labels and c.expected in c.labels:
                 return c.labels[c.expected]
         return None
 
     @property
     def _max_attempts(self) -> int:
-        return DIRECT_VALUE_ATTEMPTS if self._cp.type == "value" and (
+        return DIRECT_VALUE_ATTEMPTS if self._cp.type in ("value", "points", "intervals") and (
             self._direct or not self.inst.steps) else MAX_ATTEMPTS
 
     def _ensure(self, kind: str) -> None:
@@ -177,7 +192,9 @@ class TrainSession:
             return self._method.correct
         cp = self._cp
         if cp.type == "choice":
-            return cp.correct[0]
+            return cp.labels[cp.correct[0]] if cp.labels else cp.correct[0]
+        if cp.type in ("points", "intervals"):
+            return _list_latex(cp.type, cp.expected or "нет")
         if cp.type == "antiderivative":
             return ru_latex(cp.reference, cp.var) + " + C"
         if cp.type == "value":
@@ -192,9 +209,16 @@ class TrainSession:
             self._reset_hints()
             return
         self._results.append(result)
-        self._idx = len(self.inst.checkpoints) if self._direct else self._idx + 1
+        self._idx = self._next_idx()
         self._attempts = self._final_attempts if self._idx == self._final else 0
         self._reset_hints()
+
+    def _next_idx(self) -> int:
+        """«Сразу ответ» — следующий финал direct_only (или конец); по шагам — следующая точка, кроме direct_only."""
+        n = len(self.inst.checkpoints)
+        if self._direct:
+            return next((i for i in self._direct_idx if i > self._idx), n)
+        return next((i for i in range(self._idx + 1, n) if not self.inst.checkpoints[i].direct_only), n)
 
     def _reset_hints(self) -> None:
         self._level, self._hidden = 0, ()
@@ -260,6 +284,11 @@ class TrainSession:
         if cp.type == "value":
             try:
                 return Preview(True, latex=_value_latex(parse_value(raw, cp.var)))
+            except ParseError as exc:
+                return Preview(False, error=str(exc))
+        if cp.type in ("points", "intervals"):
+            try:
+                return Preview(True, latex=_list_latex(cp.type, raw))
             except ParseError as exc:
                 return Preview(False, error=str(exc))
         body, has_c = split_constant(raw) if cp.type == "antiderivative" else (raw, False)
@@ -381,7 +410,8 @@ class TrainSession:
         r = self._results
         revealed = r.count(REVEALED)
         return Summary(
-            total=1 if self._direct else len(self.inst.checkpoints) - r.count("skipped") + int(self._method_asked),
+            total=(len(self._direct_idx) or 1) if self._direct else
+            sum(not c.direct_only for c in self.inst.checkpoints) - r.count("skipped") + int(self._method_asked),
             first_try=r.count("first_try"), revealed=revealed, hints=len(self._hints),
             status=REVEALED if revealed else "solved", skipped=r.count("skipped"),
         )

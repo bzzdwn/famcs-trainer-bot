@@ -153,3 +153,18 @@
 1368.1: {status: covered, template: lim_ratio_xlnlnx_01}
 1369: {status: covered, template: lim_diff_rootln_01}
 1370: {status: covered, template: lim_diff_powpow_01}
+
+# отдел II: монотонность (§ 7), экстремумы, наибольшее/наименьшее (§ 11). Номер с буквой — строкой.
+1270: {status: covered, template: an_mono_frac_01}
+1272: {status: covered, template: an_mono_xsin_01}
+"1289в": {status: covered, template: an_proof_sin_01}
+1415: {status: covered, template: an_extr_cube_01}
+1416: {status: covered, template: an_extr_quart_01}
+1421: {status: covered, template: an_extr_abs_01}
+1431: {status: covered, template: an_extr_poly_01}
+1436: {status: covered, template: an_extr_cbrt_01}
+1440: {status: covered, template: an_extr_cos_01}
+1447: {status: covered, template: an_seg_abs_01}
+1448: {status: covered, template: an_seg_xinv_01}
+1452: {status: covered, template: an_sup_frac_01}
+"1455в": {status: covered, template: an_seq_root_01}

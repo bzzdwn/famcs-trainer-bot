@@ -39,7 +39,7 @@ def test_first_six():
 
 
 def test_menu_sees_section():
-    assert sections(BANK) == [INTEGRALS, LIMITS] and topic_title("limits.lhopital") == "Правило Лопиталя"
+    assert sections(BANK)[:2] == [INTEGRALS, LIMITS] and topic_title("limits.lhopital") == "Правило Лопиталя"
     assert list(available(BANK, LIMITS)) == ["limits.lhopital"]
     assert [t for t in TOPIC_NAMES if section_of(t) == LIMITS] == ["limits.lhopital"]
 

@@ -14,7 +14,7 @@ from tests.test_train_formula import BANK, STUDENT, w  # noqa: F401  (фикст
 from bot.handlers import train
 
 INT, LIM = "indef_integral", "limits"
-INT_BANK = {k: t for k, t in BANK.items() if not t.limit}      # пределы из настоящего банка не берём: раздел собран из игрушек
+INT_BANK = {k: t for k, t in BANK.items() if not t.limit and not t.analysis}   # только интегралы: пределы — игрушки
 
 
 def toy(tid, topic, level="A", method="тип 0/0"):
@@ -34,7 +34,7 @@ def both(n_topics=1):
 # --- разделы -----------------------------------------------------------------------
 
 def test_section_names():
-    assert SECTION_NAMES == {INT: "Интегралы", LIM: "Пределы"}
+    assert SECTION_NAMES == {INT: "Интегралы", LIM: "Пределы", "analysis": "Исследование функции"}
 
 
 @pytest.mark.parametrize("topic, sec", [

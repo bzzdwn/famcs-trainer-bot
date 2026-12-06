@@ -14,11 +14,14 @@ DEFAULT_DOMAIN = (-3.0, 3.0)
 
 TOP_KEYS = {"id", "topic", "source", "difficulty", "var", "params", "constraints",
             "integrand", "statement", "checkpoints", "blitz_method", "method_alternatives", "examples",
-            "limit", "ratio", "product", "diff", "power", "reduce", "reduce_other", "steps", "value", "group"}
+            "limit", "ratio", "product", "diff", "power", "reduce", "reduce_other", "steps", "value", "group",
+            "analysis"}
 TOP_REQUIRED = {"id", "topic", "difficulty", "var", "integrand", "checkpoints"}
 LIMIT_KINDS = ("ratio", "product", "diff", "power")
 LIMIT_KEYS = {"limit", *LIMIT_KINDS, "reduce", "reduce_other", "steps", "value"}
 LIMIT_REQUIRED = {"id", "topic", "difficulty", "var", "limit"}
+ANALYSIS_TASKS = ("mono", "extr", "segment", "sup", "sequence", "proof")
+ANALYSIS_REQUIRED = {"id", "topic", "difficulty", "var", "analysis"}
 CP_KEYS = {"type", "prompt", "hint", "var", "options", "correct", "expected", "substitution",
            "same_as", "distractors", "skippable", "reference", "domain"}
 CP_REQUIRED = {
@@ -72,10 +75,21 @@ class Checkpoint:
 
 @dataclass(frozen=True)
 class Example:
-    """Номер из задачника: при этих параметрах шаблон даёт ровно его; answer — ответ из книги (синтаксис sympy)."""
+    """Номер из задачника: при этих параметрах шаблон даёт ровно его; answer — ответ из книги (синтаксис sympy).
+    У исследования функции answer — словарь: {max: [...], min: [...]}, {min: "2", max: "…"} и т. п."""
     number: str
     params: dict
-    answer: str
+    answer: str | dict
+
+
+@dataclass(frozen=True)
+class AnalysisSpec:
+    """Исследование функции: шаги строит генератор (core.analysis_build); у proof — точки шаблона."""
+    task: str                          # mono | extr | segment | sup | sequence | proof
+    f: str
+    on: tuple[str, str]                # промежуток; у периодической — окно, где спрашиваем точки
+    period: str | None = None
+    curves: tuple[str, ...] = ()       # proof: кривые неравенства для графика (x − x³/6, sin x, x)
 
 
 @dataclass(frozen=True)
@@ -110,6 +124,7 @@ class Template:
     file: str = field(default="", compare=False)
     limit: LimitSpec | None = None               # не None — задача на предел: integrand и checkpoints пустые
     group: str | None = None                     # близнецы (та же задача в другой обёртке) не идут подряд
+    analysis: AnalysisSpec | None = None         # не None — исследование функции
 
 
 # --- валидация --------------------------------------------------------------
@@ -259,6 +274,41 @@ def _parse_limit(raw: dict, var: str, params: set[str], fail) -> LimitSpec:
                      reduce_other=tuple(pair(o, "reduce_other") for o in other), steps=steps, value=value)
 
 
+def _parse_analysis(raw: dict, var: str, params: set[str], fail) -> AnalysisSpec:
+    a = raw["analysis"]
+    if isinstance(a, dict) and True in a and "on" not in a:     # YAML 1.1: голое `on:` читается как True
+        a = {("on" if k is True else k): v for k, v in a.items()}
+    if not isinstance(a, dict) or not {"task", "f", "on"} <= set(a) or set(a) - {"task", "f", "on", "period", "curves"}:
+        fail("analysis: нужны task, f, on (и необязательно period, curves)")
+    task = a["task"]
+    if task not in ANALYSIS_TASKS:
+        fail(f"analysis.task — одно из {list(ANALYSIS_TASKS)}")
+    _check_formula(a["f"], params | {var}, "analysis.f", fail)
+    on = a["on"]
+    if not isinstance(on, list) or len(on) != 2:
+        fail("analysis.on — два конца [a, b]")
+    on = tuple(str(e) for e in on)
+    for e in on:
+        _check_formula(e, params, "analysis.on", fail)
+    lo, hi = (sp.sympify(e) for e in on)
+    if not (lo.free_symbols or hi.free_symbols) and not bool(lo < hi):
+        fail("analysis.on: левый конец должен быть меньше правого")
+    if task == "segment" and any(e.has(sp.oo, -sp.oo, sp.zoo) for e in (lo, hi)):
+        fail("analysis.on: у отрезка оба конца конечны")
+    period = a.get("period")
+    if period is not None:
+        period = str(period)
+        _check_formula(period, params, "analysis.period", fail)
+    curves = a.get("curves", [])
+    if curves and task != "proof":
+        fail("analysis.curves — только у proof")
+    if not isinstance(curves, list) or any(not isinstance(c, str) for c in curves):
+        fail("analysis.curves — список формул")
+    for c in curves:
+        _check_formula(c, params | {var}, "analysis.curves", fail)
+    return AnalysisSpec(task=task, f=str(a["f"]), on=on, period=period, curves=tuple(curves))
+
+
 def parse_template(raw: dict, source: str = "<dict>") -> Template:
     """dict из YAML → Template. Любая ошибка формата → TemplateError."""
     tid = raw.get("id", "?") if isinstance(raw, dict) else "?"
@@ -272,10 +322,20 @@ def parse_template(raw: dict, source: str = "<dict>") -> Template:
     if unknown:
         fail(f"неизвестные ключи {sorted(unknown)}")
     is_limit = "limit" in raw
-    missing = (LIMIT_REQUIRED if is_limit else TOP_REQUIRED) - set(raw)
+    is_analysis = "analysis" in raw
+    if is_limit and is_analysis:
+        fail("limit и analysis вместе")
+    is_proof = is_analysis and isinstance(raw["analysis"], dict) and raw["analysis"].get("task") == "proof"
+    missing = (LIMIT_REQUIRED if is_limit else ANALYSIS_REQUIRED if is_analysis else TOP_REQUIRED) - set(raw)
     if missing:
         fail(f"нет полей {sorted(missing)}")
-    mixed = set(raw) & ({"integrand", "checkpoints"} if is_limit else LIMIT_KEYS)
+    if is_limit:
+        foreign = {"integrand", "checkpoints"}
+    elif is_analysis:
+        foreign = {"integrand"} | LIMIT_KEYS | (set() if is_proof else {"checkpoints"})
+    else:
+        foreign = LIMIT_KEYS
+    mixed = set(raw) & foreign
     if mixed:
         fail(f"поля {sorted(mixed)} не для этого вида задачи")
     if raw["difficulty"] not in DIFFICULTIES:
@@ -293,7 +353,8 @@ def parse_template(raw: dict, source: str = "<dict>") -> Template:
     names = set(params)
 
     limit = _parse_limit(raw, var, names, fail) if is_limit else None
-    if not is_limit:
+    analysis = _parse_analysis(raw, var, names, fail) if is_analysis else None
+    if not is_limit and not is_analysis:
         _check_formula(raw["integrand"], names | {var}, "integrand", fail)
 
     constraints = tuple(raw.get("constraints") or ())
@@ -304,9 +365,12 @@ def parse_template(raw: dict, source: str = "<dict>") -> Template:
         if extra:
             fail(f"constraints: неизвестные имена {sorted(extra)} в «{c}»")
 
-    cps_raw = [] if is_limit else raw["checkpoints"]
-    if not isinstance(cps_raw, list) or not (cps_raw or is_limit):
+    no_cps = is_limit or (is_analysis and not is_proof)
+    cps_raw = [] if no_cps else raw["checkpoints"]
+    if not isinstance(cps_raw, list) or not (cps_raw or no_cps):
         fail("checkpoints: нужен непустой список")
+    if is_proof and any(isinstance(c, dict) and c.get("type") != "choice" for c in cps_raw):
+        fail("proof: только точки choice")
     cps = tuple(_parse_checkpoint(i, cp, var, names, fail) for i, cp in enumerate(cps_raw))
 
     statement = raw.get("statement")
@@ -340,7 +404,11 @@ def parse_template(raw: dict, source: str = "<dict>") -> Template:
             fail(f"{where}: params должны задавать ровно {sorted(names)}")
         if not all(_is_int(v) for v in p.values()):
             fail(f"{where}: значения параметров — целые числа")
-        _check_formula(ex["answer"], {var}, f"{where}.answer", fail)
+        if is_analysis:
+            if not isinstance(ex["answer"], dict):
+                fail(f"{where}.answer: у исследования функции — словарь")
+        else:
+            _check_formula(ex["answer"], {var}, f"{where}.answer", fail)
         examples.append(Example(str(ex["number"]), dict(p), ex["answer"]))
 
     return Template(
@@ -348,7 +416,7 @@ def parse_template(raw: dict, source: str = "<dict>") -> Template:
         difficulty=raw["difficulty"], var=var, params=params, integrand=raw.get("integrand", ""),
         checkpoints=cps, constraints=constraints, statement=statement,
         blitz_method=raw.get("blitz_method"), method_alternatives=tuple(alts), examples=tuple(examples),
-        file=source, limit=limit, group=group,
+        file=source, limit=limit, group=group, analysis=analysis,
     )
 
 

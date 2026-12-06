@@ -18,6 +18,7 @@ class Settings:
     yandex_api_key: str | None = None      # без ключей фото-ввод выключен
     yandex_folder_id: str | None = None
     formula_url: str = "https://bzzdwn.github.io/famcs-trainer-bot/formula/"   # страница docs/formula (GitHub Pages)
+    extremum_url: str = "https://bzzdwn.github.io/famcs-trainer-bot/extremum/" # шпаргалка docs/extremum
 
 
 def load_settings() -> Settings:
@@ -34,4 +35,5 @@ def load_settings() -> Settings:
         yandex_api_key=os.getenv("YANDEX_API_KEY") or None,
         yandex_folder_id=os.getenv("YANDEX_FOLDER_ID") or None,
         formula_url=os.getenv("FORMULA_URL") or Settings.formula_url,
+        extremum_url=os.getenv("EXTREMUM_URL") or Settings.extremum_url,
     )

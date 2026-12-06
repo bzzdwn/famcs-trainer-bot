@@ -215,11 +215,25 @@ def check_value(user: str, expected: str, var: str = "x", domain=None, *, symbol
     return Verdict(WRONG)
 
 
+def _check_points(user: str, expected: str, var: str = "x", domain=None, symbolic: bool = True) -> Verdict:
+    """Исследование функции: список точек «1/3; 1» (эталон "" — точек нет)."""
+    from core.analysis import check_points, parse_points
+    return check_points(user, parse_points(expected or "нет"))
+
+
+def _check_intervals(user: str, expected: str, var: str = "x", domain=None, symbolic: bool = True) -> Verdict:
+    """Исследование функции: промежутки «(-oo; -1), (1; +oo)» (эталон "" — пусто)."""
+    from core.analysis import check_intervals, parse_intervals
+    return check_intervals(user, parse_intervals(expected or "нет"))
+
+
 _CHECKS = {
     "expr": check_expr,
     "transformed_integrand": check_expr,
     "antiderivative": check_antiderivative,
     "value": check_value,
+    "points": _check_points,
+    "intervals": _check_intervals,
 }
 
 
@@ -249,7 +263,7 @@ def _run(fn, args, symbolic: bool, timeout: float, extra: dict) -> Verdict:
 def check_with_timeout(kind: str, user: str, expected: str, var: str = "x",
                        domain: tuple[float, float] = (-3.0, 3.0), *,
                        symbolic_timeout: float = 1.5, numeric_timeout: float = 1.5, **extra) -> Verdict:
-    """kind: expr | transformed_integrand | antiderivative | value (extra: traps).
+    """kind: expr | transformed_integrand | antiderivative | value (extra: traps) | points | intervals.
     Символьная ветка в процессе pebble; таймаут → численная ветка; её таймаут → TIMEOUT."""
     fn = _CHECKS[kind]
     args = (user, expected, var, tuple(domain))
