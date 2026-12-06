@@ -75,3 +75,14 @@ def test_cards_fit(tid):
 def test_step_count_is_constant(tid):
     """/export группирует по номеру шага: число шагов не зависит от параметров."""
     assert len({tuple(c.role for c in i.checkpoints) for i in unique(tid)}) == 1
+
+
+MAX_BUTTON = 30          # длиннее — обрезается на телефоне («…»)
+
+
+@pytest.mark.parametrize("tid", [t for t in IDS if AN[t].analysis.task == "proof"])
+def test_proof_buttons_fit_phone(tid):
+    for c in AN[tid].checkpoints:
+        assert all(len(o) <= MAX_BUTTON for o in c.options), [o for o in c.options if len(o) > MAX_BUTTON]
+        assert max(c.options, key=len) not in c.correct or \
+            sorted(map(len, c.options))[-1] - sorted(map(len, c.options))[-2] <= 4   # верный не выделяется длиной

@@ -307,3 +307,9 @@ def test_intro_says_how_to_return():
     """Ушёл в /train или другую тему — вернуться к заданию можно через /me."""
     a = load_assignments(PATH, BANK)["extremum"]
     assert "/me" in a.intro and "Продолжить" in a.intro
+
+
+def test_warmup_buttons_fit_phone():
+    from tests.test_analysis_bank import MAX_BUTTON
+    for q in load_assignments(PATH, BANK)["extremum"].warmup:
+        assert all(len(o) <= MAX_BUTTON for o in q.options), [o for o in q.options if len(o) > MAX_BUTTON]
