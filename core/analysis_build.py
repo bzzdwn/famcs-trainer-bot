@@ -492,6 +492,15 @@ def build_analysis(tpl: Template, params: dict[str, int]) -> Instance:
         d = cps[0]
         ctx = {**{r: f"f'(x)={d.labels[d.expected]}" for r in F_PRIME_ROLES}, **{r: f"f(x)={ru_latex(t.f)}" for r in F_ROLES}}
         cps = [dataclasses.replace(c, context=ctx[c.role]) if c.role in ctx and not c.direct_only else c for c in cps]
+    if t.period is not None and task != "sequence":     # периодическая: где искать ответ (1272 — вся прямая, 1440 — окно)
+        w0 = t.lo if t.lo.is_finite else sp.S.Zero
+        win, per = f"[{_txt(w0)}; {_txt(w0 + t.period)})", _txt(t.period)
+        tail = {**{r: f" (период f′ — {per}: промежутки на {win}, если это вся прямая — пиши R)" for r in ("inc", "dec")},
+                "mono": f" (период f′ — {per}: промежутки на {win} или вся прямая R = (−∞; +∞))",
+                "max": f" на {win} — дальше повторяются с периодом {per}",
+                "min": f" на {win} — дальше повторяются с периодом {per}",
+                "classify": f" (точки на {win}, дальше повторяются с периодом {per})"}
+        cps = [dataclasses.replace(c, prompt=c.prompt + tail[c.role]) if c.role in tail else c for c in cps]
     return Instance(tpl.id, dict(params), str(t.f), _statement(t), tuple(cps), task_text=TASK_TEXT[task],
                     limit_hints=_answer_ladders(task, cps))
 

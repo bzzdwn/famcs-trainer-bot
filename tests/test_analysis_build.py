@@ -182,3 +182,23 @@ def test_periodic_crit_prompt_names_window(f, on, period, window):
 def test_non_periodic_crit_prompt_unchanged():
     c = next(c for c in inst("extr").checkpoints if c.role == "crit")
     assert c.prompt == "Отметь все точки, подозрительные на экстремум"
+
+
+def test_periodic_direct_prompts_name_window():
+    """1272: в «Сразу ответ» сказано, где искать промежутки и что вся прямая — это R; 1440: точки на [0; 2π)."""
+    t = parse_template(raw("mono", "x + sin(2*x)/2", ["-oo", "oo"], {"inc": ["(-oo; oo)"], "dec": []}, 1272,
+                           period="pi"))
+    i = generate(t, 0)
+    for role in ("inc", "dec", "mono"):
+        c = next(c for c in i.checkpoints if c.role == role)
+        assert "[0; π)" in c.prompt and "R" in c.prompt, (role, c.prompt)
+    i = inst("periodic")
+    for role in ("max", "min", "classify"):
+        c = next(c for c in i.checkpoints if c.role == role)
+        assert "[0; 2π)" in c.prompt and "период" in c.prompt, (role, c.prompt)
+
+
+def test_non_periodic_direct_prompts_unchanged():
+    i = inst("mono")
+    assert next(c for c in i.checkpoints if c.role == "inc").prompt == "Промежутки возрастания"
+    assert next(c for c in inst("extr").checkpoints if c.role == "max").prompt == "Точки максимума"
