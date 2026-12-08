@@ -179,6 +179,8 @@ class TrainSession:
         """Дробь, к которой студент пришёл: «какой тип теперь?» — у неё. В «Сразу ответ» её нет."""
         if self._direct or not self._cp.role:
             return None
+        if self._cp.context:                   # исследование: подписано, что нарисовано — f′ или сама f
+            return self._cp.context
         for c in reversed(self.inst.checkpoints[:self._idx]):
             if c.labels and c.expected in c.labels:
                 return c.labels[c.expected]

@@ -1,4 +1,5 @@
 """Задача «исследование функции» → точки. По шагам — кнопки (choice / expr), в конце финалы «Сразу ответ» (direct_only)."""
+import dataclasses
 import math
 import re
 import random
@@ -184,6 +185,8 @@ def _outside_stationary(t: _Task, st: Study, x) -> list:
 
 
 MULTI_MAX, MULTI_TRAPS, BUTTON_MAX = 6, 2, 30
+F_PRIME_ROLES = {"crit", "signs", "mono", "classify"}   # шаги про f′
+F_ROLES = {"ends", "bounds", "values", "extrema"}         # шаги про саму f
 
 
 def _plain(p) -> str:
@@ -485,6 +488,10 @@ def build_analysis(tpl: Template, params: dict[str, int]) -> Instance:
                         _direct("value", "sup f", "sup", str(sup), t.var, "Число, oo или -oo.")]
     except _NoOptions as e:
         t.fail(str(e))
+    if task != "sequence":                      # над вариантами — что нарисовано (1452: пределы f, а не f′)
+        d = cps[0]
+        ctx = {**{r: f"f'(x)={d.labels[d.expected]}" for r in F_PRIME_ROLES}, **{r: f"f(x)={ru_latex(t.f)}" for r in F_ROLES}}
+        cps = [dataclasses.replace(c, context=ctx[c.role]) if c.role in ctx and not c.direct_only else c for c in cps]
     return Instance(tpl.id, dict(params), str(t.f), _statement(t), tuple(cps), task_text=TASK_TEXT[task],
                     limit_hints=_answer_ladders(task, cps))
 

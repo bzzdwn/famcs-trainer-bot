@@ -40,6 +40,7 @@ class CheckpointInstance:
     dead: tuple[str, ...] = ()         # reduce: верно, но неопределённость не исчезнет
     traps: dict[str, str] | None = None   # value: типичное неверное значение → диагноз
     direct_only: bool = False          # только в «Сразу ответ» (исследование функции: по шагам — кнопки)
+    context: str | None = None         # LaTeX над вариантами с подписью (f′(x) = … / f(x) = …); None — по предыдущему шагу
 
 
 @dataclass(frozen=True)

@@ -314,3 +314,30 @@ def test_reveal_empty_points():
     assert cur(s, i).role == "max" and cur(s, i).expected == ""
     out = s.reveal()
     assert out.answer == r"\varnothing"
+
+
+# --- над вариантами подписано, что нарисовано: f′ или f ------------------------------------------
+
+F_PRIME_ROLES = {"crit", "signs", "mono", "classify"}
+F_ROLES = {"ends", "bounds", "values", "extrema"}
+
+
+@pytest.mark.parametrize("key", ["mono", "extr", "segment", "sup", "periodic"])
+def test_context_is_labelled(key):
+    """1452: над «пределами на концах» была f′ без подписи — студент считал пределы f′ (оба 0)."""
+    i, s = session(key)
+    while not s.finished:
+        c, p = cur(s, i), s.current()
+        if c.role in F_PRIME_ROLES:
+            assert p.context and p.context.startswith("f'(x)="), (c.role, p.context)
+        if c.role in F_ROLES:
+            assert p.context and p.context.startswith("f(x)="), (c.role, p.context)
+        step_right(s, i)
+
+
+def test_sup_ends_context_is_f_itself():
+    i, s = session("sup")
+    while cur(s, i).role != "ends":
+        step_right(s, i)
+    ctx = s.current().context
+    assert ctx.startswith("f(x)=") and "x^{4}" in ctx and "x^{8}" not in ctx       # сама f, а не f′
