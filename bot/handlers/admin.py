@@ -12,7 +12,7 @@ from aiogram.types import BufferedInputFile, CallbackQuery, InlineKeyboardButton
 from bot import commands
 from bot.bank import reload_bank
 from bot.assignment import AssignmentError, assignments_path, load_assignments
-from bot.broadcast import BroadcastError, broadcast, recipients, validate_text
+from bot.broadcast import Attachment, BroadcastError, broadcast, plan, recipients, validate_text
 from bot.config import Settings
 from bot.db import DB, DuplicateStudent
 from bot.export import build_xlsx, collect
@@ -34,10 +34,25 @@ def make_router(admin_tg_id: int) -> Router:
     router.callback_query.filter(F.from_user.id == admin_tg_id)
     pending: dict[str, str] = {}                     # текст рассылки, ожидающий подтверждения
 
-    @router.message(Command("broadcast"))
+    pending_att: dict[str, Attachment | None] = {}   # вложение рассылки, ожидающей подтверждения
+
+    async def send_parts(bot, chat_id: int, parts, markup=None) -> None:
+        """Отправить сообщения рассылки; кнопки (превью) — у последнего."""
+        for k, (kind, file_id, text) in enumerate(parts):
+            rm = markup if k == len(parts) - 1 else None
+            if kind == "photo":
+                await bot.send_photo(chat_id, file_id, caption=text or None, parse_mode=None, reply_markup=rm)
+            elif kind == "document":
+                await bot.send_document(chat_id, file_id, caption=text or None, parse_mode=None, reply_markup=rm)
+            else:
+                await bot.send_message(chat_id, text, parse_mode=None, reply_markup=rm)
+
+    @router.message(Command("broadcast"))      # текст, а также подпись к фото / файлу (Command читает и caption)
     async def cmd_broadcast(message: Message, command: CommandObject, db: DB):
+        att = Attachment("photo", message.photo[-1].file_id) if message.photo else \
+            Attachment("document", message.document.file_id) if message.document else None
         try:
-            text = validate_text(command.args or "")
+            text = validate_text(command.args or "", attachment=att is not None)
         except BroadcastError as e:
             await message.answer(escape(str(e)))
             return
@@ -45,23 +60,28 @@ def make_router(admin_tg_id: int) -> Router:
         if n == 0:
             await message.answer("Некому отправлять: студентов пока нет.")
             return
-        pending["text"] = text
+        pending["text"], pending_att["att"] = text, att
         kb = InlineKeyboardMarkup(inline_keyboard=[[
             InlineKeyboardButton(text=f"Отправить всем ({n})", callback_data="bc:send"),
             InlineKeyboardButton(text="Отмена", callback_data="bc:cancel")]])
-        await message.answer(f"Разослать это всем студентам ({n})?\n\n{escape(text)}", reply_markup=kb)
+        if att is None:
+            await message.answer(f"Разослать это всем студентам ({n})?\n\n{escape(text)}", reply_markup=kb)
+            return
+        await message.answer(f"Разослать всем студентам ({n}) — превью ниже, ровно так увидят студенты:")
+        await send_parts(message.bot, message.chat.id, plan(text, att), markup=kb)
 
     @router.callback_query(F.data.startswith("bc:"))
     async def cb_broadcast(cb: CallbackQuery, db: DB):
         await cb.answer()
         await cb.message.edit_reply_markup(reply_markup=None)
-        text = pending.pop("text", None)
+        text, att = pending.pop("text", None), pending_att.pop("att", None)
         if cb.data == "bc:cancel" or text is None:
-            await cb.message.answer("Рассылка отменена." if text else "Это превью уже неактуально.")
+            await cb.message.answer("Рассылка отменена." if text is not None else "Это превью уже неактуально.")
             return
+        parts = plan(text, att)
         async with waiting(cb.message, "Рассылаю…"):
             rep = await broadcast(recipients(await db.list_students(), admin_tg_id), text,
-                                  lambda tg_id, t: cb.bot.send_message(tg_id, t, parse_mode=None))
+                                  lambda tg_id, _t: send_parts(cb.bot, tg_id, parts))
         msg = f"Доставлено: {rep.delivered}."
         if rep.failed:
             msg += f"\nНе доставлено ({len(rep.failed)}): " + escape(", ".join(rep.failed))
