@@ -41,9 +41,9 @@ def _mins(v: float) -> str:
 
 
 async def _send_pages(message, pages: tuple[bytes, ...], caption: str = "") -> None:
-    for p in pages:
-        await message.answer_photo(BufferedInputFile(p, "exam.png"), caption=caption or None)
-        caption = ""
+    """Страницы условий/ответов; подпись — к последней картинке."""
+    for k, p in enumerate(pages):
+        await message.answer_photo(BufferedInputFile(p, "exam.png"), caption=caption if k == len(pages) - 1 else None)
 
 
 def _deadline(e: Exam, started: datetime) -> datetime:
