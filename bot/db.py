@@ -30,6 +30,7 @@ CREATE TABLE IF NOT EXISTS assignment_progress (student_id INT, assignment_id TE
                                                 PRIMARY KEY (student_id, assignment_id));
 CREATE TABLE IF NOT EXISTS assignment_sessions (session_id INTEGER PRIMARY KEY, student_id INT, assignment_id TEXT,
                                                 item TEXT, grade TEXT, finished_at TEXT);
+CREATE TABLE IF NOT EXISTS exam_runs (tg_id INTEGER PRIMARY KEY, started_at TEXT, notified INT);
 """
 
 
@@ -297,6 +298,29 @@ class DB:
                 elif RANK[g] > RANK[old.grade]:
                     best[sid, item] = ItemResult(sid, item, g, min(old.finished_at, at))
         return list(best.values())
+
+    # --- пробник контрольной (/me → «Пробник…»)
+    async def start_exam_run(self, tg_id: int) -> None:
+        """Старт пробника; уже идущий не сбрасывается."""
+        await self._exec("INSERT OR IGNORE INTO exam_runs (tg_id, started_at, notified) VALUES (?, ?, 0)",
+                         tg_id, _now())
+
+    async def exam_run(self, tg_id: int) -> tuple[str, int] | None:
+        """(started_at, notified) идущего пробника или None."""
+        async with self.conn.execute("SELECT started_at, notified FROM exam_runs WHERE tg_id=?", (tg_id,)) as cur:
+            row = await cur.fetchone()
+        return (row[0], row[1]) if row else None
+
+    async def mark_exam_notified(self, tg_id: int) -> None:
+        await self._exec("UPDATE exam_runs SET notified=1 WHERE tg_id=?", tg_id)
+
+    async def finish_exam_run(self, tg_id: int) -> None:
+        """Ответы выданы: запись закрываем — пробник можно пройти заново."""
+        await self._exec("DELETE FROM exam_runs WHERE tg_id=?", tg_id)
+
+    async def exam_runs(self) -> list[tuple[int, str, int]]:
+        async with self.conn.execute("SELECT tg_id, started_at, notified FROM exam_runs") as cur:
+            return list(await cur.fetchall())
 
     async def abandon_unfinished(self) -> int:
         """Незавершённые сессии → abandoned (при старте бота). Возвращает их число."""

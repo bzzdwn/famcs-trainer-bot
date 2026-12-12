@@ -3,7 +3,7 @@ from html import escape
 
 from aiogram import Router
 from aiogram.filters import Command
-from aiogram.types import InlineKeyboardMarkup, Message
+from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, Message
 
 from bot.config import Settings
 from bot.db import DB
@@ -53,4 +53,5 @@ async def cmd_me(message: Message, db: DB, settings: Settings, bank: dict[str, T
     extra, rows = await me_lines(db, settings, bank, student)
     if extra:
         lines += ["", *extra]
+    rows.append([InlineKeyboardButton(text="🧪 Пробник итоговой контрольной работы", callback_data="exam:intro")])
     await message.answer("\n".join(lines), reply_markup=InlineKeyboardMarkup(inline_keyboard=rows) if rows else None)
