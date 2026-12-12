@@ -62,7 +62,18 @@ async def cb_intro(cb: CallbackQuery, db: DB, settings: Settings):
     except (ValueError, OSError) as exc:
         await cb.message.answer(f"Пробник сейчас недоступен: {escape(str(exc))}")
         return
-    await cb.message.answer(escape(e.intro), reply_markup=kb([btn("🚀 Начать", "exam:start")]))
+    await cb.message.answer(escape(e.intro), reply_markup=kb([btn("🚀 Начать", "exam:start")],
+                                                             [btn("Назад", "exam:back")]))
+
+
+@router.callback_query(F.data == "exam:back")
+async def cb_back(cb: CallbackQuery):
+    """«Назад» в меню пробника — просто убрать сообщение."""
+    await cb.answer()
+    try:
+        await cb.message.delete()
+    except Exception:                            # сообщение уже могло исчезнуть
+        pass
 
 
 @router.callback_query(F.data == "exam:start")

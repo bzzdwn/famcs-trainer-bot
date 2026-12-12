@@ -174,6 +174,13 @@ async def test_intro(w):                                                 # noqa:
     assert "exam:start" in w.bot.buttons() and "80 минут" in w.bot.texts()
 
 
+async def test_intro_back_deletes_message(w):                            # noqa: F811
+    await w.feed(STUDENT, cb="exam:intro")
+    assert "exam:back" in w.bot.buttons()
+    await w.feed(STUDENT, cb="exam:back")
+    assert [m for m in w.bot.sent if type(m).__name__ == "DeleteMessage"]
+
+
 async def test_start_sends_tasks_then_answers(w, exam_on):               # noqa: F811
     await w.feed(STUDENT, cb="exam:start")
     assert [m for m in w.bot.sent if type(m).__name__ == "SendPhoto"]    # условия картинкой
