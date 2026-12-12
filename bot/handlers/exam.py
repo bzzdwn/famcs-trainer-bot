@@ -134,8 +134,7 @@ async def _answers(db: DB, bot, tg_id: int, e: Exam, delay: float) -> None:
             await asyncio.sleep(delay)
         for p in render_answers(e):
             await bot.send_photo(tg_id, BufferedInputFile(p, "answers.png"))
-        await bot.send_message(tg_id, "⏱ Время истекло — вот ответы. Сверься и оцени себя. "
-                                      "Пройти заново можно через /me.")
+        await bot.send_message(tg_id, "⏱ Время истекло — вот ответы. Сверься и оцени себя.")
         await db.finish_exam_run(tg_id)
     except asyncio.CancelledError:
         raise
