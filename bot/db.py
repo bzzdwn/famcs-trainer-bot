@@ -31,6 +31,8 @@ CREATE TABLE IF NOT EXISTS assignment_progress (student_id INT, assignment_id TE
 CREATE TABLE IF NOT EXISTS assignment_sessions (session_id INTEGER PRIMARY KEY, student_id INT, assignment_id TEXT,
                                                 item TEXT, grade TEXT, finished_at TEXT);
 CREATE TABLE IF NOT EXISTS exam_runs (tg_id INTEGER PRIMARY KEY, started_at TEXT, notified INT);
+CREATE TABLE IF NOT EXISTS ikr_runs (tg_id INTEGER PRIMARY KEY, started_at TEXT, payload_json TEXT);
+CREATE TABLE IF NOT EXISTS ikr_history (id INTEGER PRIMARY KEY, tg_id INT, item_id TEXT, created_at TEXT);
 """
 
 
@@ -321,6 +323,40 @@ class DB:
     async def exam_runs(self) -> list[tuple[int, str, int]]:
         async with self.conn.execute("SELECT tg_id, started_at, notified FROM exam_runs") as cur:
             return list(await cur.fetchall())
+
+    # --- случайный вариант ИКР (/me → «Случайный вариант ИКР»)
+    async def start_ikr_run(self, tg_id: int, payload_json: str) -> None:
+        """Старт варианта ИКР; уже идущий не сбрасывается."""
+        await self._exec("INSERT OR IGNORE INTO ikr_runs (tg_id, started_at, payload_json) VALUES (?, ?, ?)",
+                         tg_id, _now(), payload_json)
+
+    async def ikr_run(self, tg_id: int) -> tuple[str, str] | None:
+        """(started_at, payload_json) идущего варианта ИКР или None."""
+        async with self.conn.execute("SELECT started_at, payload_json FROM ikr_runs WHERE tg_id=?", (tg_id,)) as cur:
+            row = await cur.fetchone()
+        return (row[0], row[1]) if row else None
+
+    async def finish_ikr_run(self, tg_id: int) -> None:
+        """Ответы выданы: запись закрываем — можно генерировать новый вариант."""
+        await self._exec("DELETE FROM ikr_runs WHERE tg_id=?", tg_id)
+
+    async def ikr_runs(self) -> list[tuple[int, str, str]]:
+        async with self.conn.execute("SELECT tg_id, started_at, payload_json FROM ikr_runs") as cur:
+            return list(await cur.fetchall())
+
+    async def add_ikr_history(self, tg_id: int, item_ids: list[str] | tuple[str, ...]) -> None:
+        now = _now()
+        await self.conn.executemany(
+            "INSERT INTO ikr_history (tg_id, item_id, created_at) VALUES (?, ?, ?)",
+            [(tg_id, iid, now) for iid in item_ids],
+        )
+        await self.conn.commit()
+
+    async def recent_ikr_ids(self, tg_id: int, limit: int = 18) -> set[str]:
+        async with self.conn.execute(
+            "SELECT item_id FROM ikr_history WHERE tg_id=? ORDER BY id DESC LIMIT ?", (tg_id, limit)
+        ) as cur:
+            return {r[0] for r in await cur.fetchall()}
 
     async def abandon_unfinished(self) -> int:
         """Незавершённые сессии → abandoned (при старте бота). Возвращает их число."""

@@ -54,4 +54,5 @@ async def cmd_me(message: Message, db: DB, settings: Settings, bank: dict[str, T
     if extra:
         lines += ["", *extra]
     rows.append([InlineKeyboardButton(text="🧪 Пробник итоговой контрольной работы", callback_data="exam:intro")])
+    rows.append([InlineKeyboardButton(text="🎲 Случайный вариант ИКР (6 задач)", callback_data="ikr:intro")])
     await message.answer("\n".join(lines), reply_markup=InlineKeyboardMarkup(inline_keyboard=rows) if rows else None)
