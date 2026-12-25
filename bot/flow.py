@@ -126,6 +126,8 @@ class TrainSession:
         # исследование функции: финалы «Сразу ответ» (direct_only) — несколько вводов подряд, по шагам их нет
         self._direct_idx = [i for i, cp in enumerate(instance.checkpoints) if cp.direct_only]
         self._final = self._direct_idx[0] if self._direct_idx else finals[-1] if finals else None
+        self._id_to_idx = {cp.id: i for i, cp in enumerate(instance.checkpoints) if cp.id}
+        self._has_dag = any(cp.next is not None or cp.branches for cp in instance.checkpoints)
         if direct and self._final is None:
             raise ValueError("«Сразу ответ» возможен только в задаче с итоговым ответом")
         self._final_attempts = 0               # попытки на финальной точке, потраченные в «Сразу ответ»
@@ -177,11 +179,13 @@ class TrainSession:
         return Prompt("input", self._idx, cp.type, cp.prompt, context=self._context())
 
     def _context(self) -> str | None:
-        """Дробь, к которой студент пришёл: «какой тип теперь?» — у неё. В «Сразу ответ» её нет."""
-        if self._direct or not self._cp.role:
+        """Картинка промежуточного выражения над вопросом. В «Сразу ответ» её нет."""
+        if self._direct:
             return None
-        if self._cp.context:                   # исследование: подписано, что нарисовано — f′ или сама f
+        if self._cp.context:                   # явный context (исследование или общий шаблон)
             return self._cp.context
+        if not self._cp.role:
+            return None
         for c in reversed(self.inst.checkpoints[:self._idx]):
             if c.labels and c.expected in c.labels:
                 return c.labels[c.expected]
@@ -214,7 +218,7 @@ class TrainSession:
             return _value_latex(cp.expected)
         return (cp.labels or {}).get(cp.expected) or ru_latex(cp.expected, cp.var)
 
-    def _advance(self, result: str) -> None:
+    def _advance(self, result: str, chosen: str | None = None) -> None:
         if self._in_method:                    # после метода — первая точка шаблона (idx уже 0)
             self._results.append(result)
             self._in_method = False
@@ -222,15 +226,21 @@ class TrainSession:
             self._reset_hints()
             return
         self._results.append(result)
-        self._idx = self._next_idx()
+        self._idx = self._next_idx(chosen)
         self._attempts = self._final_attempts if self._idx == self._final else 0
         self._reset_hints()
 
-    def _next_idx(self) -> int:
-        """«Сразу ответ» — следующий финал direct_only (или конец); по шагам — следующая точка, кроме direct_only."""
+    def _next_idx(self, chosen: str | None = None) -> int:
+        """«Сразу ответ» — следующий финал direct_only (или конец);
+        по шагам — ветка DAG (branches[chosen] / next), иначе следующая точка, кроме direct_only."""
         n = len(self.inst.checkpoints)
         if self._direct:
             return next((i for i in self._direct_idx if i > self._idx), n)
+        cp = self._cp
+        if chosen is not None and cp.branches and chosen in cp.branches:
+            return self._id_to_idx[cp.branches[chosen]]
+        if cp.next is not None:
+            return self._id_to_idx[cp.next]
         return next((i for i in range(self._idx + 1, n) if not self.inst.checkpoints[i].direct_only), n)
 
     def _reset_hints(self) -> None:
@@ -252,7 +262,7 @@ class TrainSession:
             log["expected"] = self._cp.correct[0]          # для листа «Типы неопределённостей»
         if verdict.status == OK:
             self._attempts += 1
-            self._advance("first_try" if self._attempts == 1 else "later")
+            self._advance("first_try" if self._attempts == 1 else "later", chosen=raw if method == "button" else None)
             return Outcome(verdict, True, attempt_no, True, log=log)
         if not spent:
             return Outcome(verdict, False, attempt_no, False, log=log)
@@ -262,9 +272,18 @@ class TrainSession:
         self._attempts += 1
         if self._attempts >= (MAX_ATTEMPTS if self._in_method else self._max_attempts):
             answer = self._answer()
-            self._advance(REVEALED)
+            default_chosen = self._default_branch()
+            self._advance(REVEALED, chosen=default_chosen)
             return Outcome(verdict, True, attempt_no, True, forced_reveal=True, answer=answer, log=log)
         return Outcome(verdict, True, attempt_no, False, log=log)
+
+    def _default_branch(self) -> str | None:
+        if self._in_method or not self._cp.branches:
+            return None
+        for opt in self._cp.correct:
+            if opt in self._cp.branches:
+                return opt
+        return next(iter(self._cp.branches))
 
     # --- действия студента -------------------------------------------------
 
@@ -415,7 +434,7 @@ class TrainSession:
         log = {"checkpoint_idx": idx, "checkpoint_type": ctype, "raw_input": "",
                "verdict": REVEALED, "input_method": "button",
                "hint_used": self._level, "attempt_no": attempt_no}
-        self._advance(REVEALED)
+        self._advance(REVEALED, chosen=self._default_branch())
         return Outcome(Verdict(REVEALED), False, attempt_no, True, answer=answer, log=log)
 
     @property
@@ -454,9 +473,13 @@ class TrainSession:
     def summary(self) -> Summary:
         r = self._results
         revealed = r.count(REVEALED)
+        total = (
+            (len(self._direct_idx) or 1) if self._direct
+            else (len(r) - r.count("skipped")) if self._has_dag
+            else sum(not c.direct_only for c in self.inst.checkpoints) - r.count("skipped") + int(self._method_asked)
+        )
         return Summary(
-            total=(len(self._direct_idx) or 1) if self._direct else
-            sum(not c.direct_only for c in self.inst.checkpoints) - r.count("skipped") + int(self._method_asked),
+            total=total,
             first_try=r.count("first_try"), revealed=revealed, hints=len(self._hints),
             status=REVEALED if revealed else "solved", skipped=r.count("skipped"),
         )

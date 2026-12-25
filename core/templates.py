@@ -24,7 +24,8 @@ LIMIT_REQUIRED = {"id", "topic", "difficulty", "var", "limit"}
 ANALYSIS_TASKS = ("mono", "extr", "segment", "sup", "sequence", "proof")
 ANALYSIS_REQUIRED = {"id", "topic", "difficulty", "var", "analysis"}
 CP_KEYS = {"type", "prompt", "hint", "var", "options", "correct", "expected", "substitution",
-           "same_as", "distractors", "skippable", "reference", "domain", "tol", "traps", "input_only"}
+           "same_as", "distractors", "skippable", "reference", "domain", "tol", "traps", "input_only",
+           "id", "next", "branches", "context", "labels"}
 CP_REQUIRED = {
     "choice": {"options", "correct"},
     "expr": {"expected"},
@@ -37,6 +38,7 @@ CP_REQUIRED = {
 CONSTRAINT_NAMES = {"gcd", "Abs", "Mod", "and", "or", "not"}
 
 _NAME_RE = re.compile(r"^[a-z][a-z0-9]*$")
+_CP_ID_RE = re.compile(r"^[a-z][a-z0-9_]*$")
 _IDENT_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 _RESERVED = set(FUNCS) | set(CONSTS) | set(ALIASES) | {"cancel", "expand", "together", "I"}
 
@@ -78,6 +80,11 @@ class Checkpoint:
     tol: float | None = None           # value: абсолютный допуск для приближённых вычислений
     traps: dict[str, str] | None = None  # value: типичное неверное значение → диагноз
     input_only: bool = False           # expr: ввод текстом, без генерации кнопок-дистракторов
+    id: str | None = None              # DAG: имя шага для переходов next / branches
+    next: str | None = None            # DAG: следующий шаг по умолчанию (None → idx + 1)
+    branches: dict[str, str] | None = None  # DAG: вариант choice → имя следующего шага
+    context: str | None = None         # LaTeX промежуточного результата (картинка над вопросом)
+    labels: dict[str, str] | None = None    # вариант → LaTeX (если надо показать без упрощения sympy)
 
 
 @dataclass(frozen=True)
@@ -260,6 +267,40 @@ def _parse_checkpoint(i: int, raw, tpl_var: str, params: set[str], fail) -> Chec
             _check_formula(end, params, f"{where}.domain", fail)
             dom.append(end)
 
+    cp_id = raw.get("id")
+    if cp_id is not None and (not isinstance(cp_id, str) or not _CP_ID_RE.match(cp_id)):
+        fail(f"{where}: недопустимый id «{cp_id}»")
+    cp_next = raw.get("next")
+    if cp_next is not None and (not isinstance(cp_next, str) or not _CP_ID_RE.match(cp_next)):
+        fail(f"{where}: недопустимый next «{cp_next}»")
+    branches = raw.get("branches")
+    if branches is not None:
+        if ctype != "choice" or not isinstance(branches, dict) or not branches:
+            fail(f"{where}: branches — непустой словарь {{вариант: id_шага}}, допустим только у choice")
+        branches = {str(k): str(v) for k, v in branches.items()}
+        bad_keys = [k for k in branches if k not in correct]
+        if bad_keys:
+            fail(f"{where}: ключи branches {bad_keys} должны быть в correct")
+        bad_vals = [v for v in branches.values() if not _CP_ID_RE.match(v)]
+        if bad_vals:
+            fail(f"{where}: недопустимые цели branches {bad_vals}")
+    context = raw.get("context")
+    if context is not None:
+        if not isinstance(context, str) or not context.strip():
+            fail(f"{where}: context — непустая строка LaTeX")
+        unknown_ctx = set(re.findall(r"\{\{(\w+)\}\}", context)) - params
+        if unknown_ctx:
+            fail(f"{where}: context: неизвестные параметры {sorted(unknown_ctx)}")
+    labels = raw.get("labels")
+    if labels is not None:
+        if not isinstance(labels, dict):
+            fail(f"{where}: labels — словарь {{вариант: LaTeX}}")
+        labels = {str(k): str(v) for k, v in labels.items()}
+        for v in labels.values():
+            unknown_lbl = set(re.findall(r"\{\{(\w+)\}\}", v)) - params
+            if unknown_lbl:
+                fail(f"{where}: labels: неизвестные параметры {sorted(unknown_lbl)}")
+
     expected = str(raw["expected"]) if "expected" in raw else None
     return Checkpoint(
         type=ctype, prompt=str(raw.get("prompt", "")), hint=raw.get("hint"), var=var,
@@ -267,6 +308,7 @@ def _parse_checkpoint(i: int, raw, tpl_var: str, params: set[str], fail) -> Chec
         substitution=raw.get("substitution"), same_as=same_as, distractors=distractors,
         skippable=bool(raw.get("skippable", False)), reference=raw.get("reference"),
         domain=tuple(dom), tol=tol, traps=traps, input_only=bool(raw.get("input_only", False)),
+        id=cp_id, next=cp_next, branches=branches, context=context, labels=labels,
     )
 
 
@@ -414,6 +456,7 @@ def parse_template(raw: dict, source: str = "<dict>") -> Template:
     if is_generic and any(isinstance(c, dict) and c.get("type") in ("antiderivative", "transformed_integrand") for c in cps_raw):
         fail("для antiderivative / transformed_integrand требуется integrand")
     cps = tuple(_parse_checkpoint(i, cp, var, names, fail) for i, cp in enumerate(cps_raw))
+    _validate_dag(cps, fail)
 
     statement = raw.get("statement")
     if statement is not None:
@@ -476,6 +519,48 @@ def parse_template(raw: dict, source: str = "<dict>") -> Template:
         steps=raw.get("steps") if is_generic else None,
         direct=raw.get("direct") if is_generic else None,
     )
+
+
+def _validate_dag(cps: tuple[Checkpoint, ...], fail) -> None:
+    """Проверка графа переходов: уникальность id, существование целей next/branches, отсутствие циклов."""
+    id_to_idx: dict[str, int] = {}
+    for i, cp in enumerate(cps):
+        if cp.id is not None:
+            if cp.id in id_to_idx:
+                fail(f"дубль id точки «{cp.id}»")
+            id_to_idx[cp.id] = i
+    adj: list[list[int]] = [[] for _ in cps]
+    for i, cp in enumerate(cps):
+        targets: list[str] = []
+        if cp.branches:
+            targets.extend(cp.branches.values())
+            if any(opt not in cp.branches for opt in cp.correct):
+                if cp.next is not None:
+                    targets.append(cp.next)
+                elif i + 1 < len(cps):
+                    adj[i].append(i + 1)
+        elif cp.next is not None:
+            targets.append(cp.next)
+        elif i + 1 < len(cps):
+            adj[i].append(i + 1)
+        for t in targets:
+            if t not in id_to_idx:
+                fail(f"точка {i}: неизвестная цель перехода «{t}»")
+            adj[i].append(id_to_idx[t])
+    color = [0] * len(cps)
+
+    def dfs(u: int) -> None:
+        color[u] = 1
+        for v in adj[u]:
+            if color[v] == 1:
+                fail(f"обнаружен цикл в переходах (точка {cps[v].id or v})")
+            if color[v] == 0:
+                dfs(v)
+        color[u] = 2
+
+    for i in range(len(cps)):
+        if color[i] == 0:
+            dfs(i)
 
 
 def load_templates(path: str | Path) -> dict[str, Template]:

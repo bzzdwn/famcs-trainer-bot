@@ -42,6 +42,9 @@ class CheckpointInstance:
     tol: float | None = None           # value: абсолютный допуск для приближённых вычислений
     direct_only: bool = False          # только в «Сразу ответ» (исследование функции: по шагам — кнопки)
     context: str | None = None         # LaTeX над вариантами с подписью (f′(x) = … / f(x) = …); None — по предыдущему шагу
+    id: str | None = None              # DAG: имя шага для переходов next / branches
+    next: str | None = None            # DAG: следующий шаг по умолчанию
+    branches: dict[str, str] | None = None  # DAG: вариант choice → имя следующего шага
 
 
 @dataclass(frozen=True)
@@ -267,13 +270,21 @@ def build(tpl: Template, params: dict[str, int]) -> Instance:
             except GenerationError as exc:
                 raise GenerationError(f"{tpl.id} {params}: {exc}") from None
         traps = {str(_ev(k, params)): v for k, v in cp.traps.items()} if cp.traps else None
+        context = polish(_fill(cp.context, params)) if cp.context else None
+        labels = None
+        if cp.labels:
+            if cp.type in ("expr", "transformed_integrand"):
+                labels = {str(_ev(k, params, var)): polish(_fill(v, params)) for k, v in cp.labels.items()}
+            else:
+                labels = {k: polish(_fill(v, params)) for k, v in cp.labels.items()}
         cps.append(CheckpointInstance(
             type=cp.type, prompt=cp.prompt, hint=cp.hint, var=var, domain=dom,
             options=cp.options, correct=cp.correct, expected=expected,
             reference=str(_ev(cp.reference, params, x)) if cp.reference else None,
             distractors=distractors, skippable=cp.skippable,
             substitution=str(_ev(cp.substitution, params, x)) if cp.substitution else None,
-            traps=traps, tol=cp.tol,
+            labels=labels, traps=traps, tol=cp.tol, context=context,
+            id=cp.id, next=cp.next, branches=dict(cp.branches) if cp.branches else None,
         ))
     if is_generic:
         has_final = any(
