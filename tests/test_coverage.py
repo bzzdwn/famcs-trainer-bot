@@ -32,6 +32,8 @@ def test_format():
 
 def test_every_example_is_marked_covered():
     for tid, tpl in BANK.items():
+        if "Демидович" not in tpl.source:
+            continue
         for ex in tpl.examples:
             e = {key(k): v for k, v in COV.items()}.get(key(ex.number))
             assert e and e["status"] == "covered" and e["template"] == tid, f"{tid}: № {ex.number} не отмечен"

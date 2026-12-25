@@ -51,6 +51,7 @@ class Active:
     pending_ocr: str | None = None # что распознал OCR (пока не проверено) — для ocr_raw / ocr_edited
     pending_ocr_id: int | None = None  # запись ocr_requests — свяжем с попыткой
     assignment: tuple[str, str] | None = None   # (задание, номер) — задача из /assign
+    has_plot: bool | None = None   # None → старое правило по разделу ANALYSIS; False → общий шаблон без графика
 
 
 @dataclass
@@ -62,6 +63,7 @@ class Offered:
     level: str                     # как выбрали в меню (может быть ANY_LEVEL)
     difficulty: str                # уровень самого шаблона
     assignment: tuple[str, str] | None = None   # (задание, номер) — задача из /assign
+    has_plot: bool | None = None   # None → старое правило по разделу ANALYSIS; False → общий шаблон без графика
 
 
 # tg chat → состояние; в памяти, теряется при рестарте (сессии в БД закрывает abandon_unfinished)
@@ -191,7 +193,8 @@ async def finish(message: Message, a: Active, db: DB):
     lines = [f"<b>Задача разобрана.</b> С первой попытки: {sm.first_try} из {sm.total}."]
     if sm.revealed:
         lines.append(f"Ответ показан: {sm.revealed}.")
-    plot = [btn("📈 Изобразить графически", f"plot:{a.session_id}")] if section_of(a.topic) == ANALYSIS else []
+    show_plot = a.has_plot if a.has_plot is not None else (section_of(a.topic) == ANALYSIS)
+    plot = [btn("📈 Изобразить графически", f"plot:{a.session_id}")] if show_plot else []
     if a.assignment:                               # задание: дальше — следующий номер, а не задача темы
         from bot.assignment import grade
         await db.grade_assignment_session(a.session_id, grade(sm.status, sm.first_try, sm.total, sm.hints))
@@ -375,7 +378,7 @@ async def cb_path(cb: CallbackQuery, db: DB, bank: dict[str, Template]):
     sid = await db.start_session(st.id, off.instance_id, session.mode)
     if off.assignment:
         await db.link_assignment_session(sid, st.id, *off.assignment)
-    a = Active(session, sid, off.topic, off.level, assignment=off.assignment)
+    a = Active(session, sid, off.topic, off.level, assignment=off.assignment, has_plot=bool(tpl and tpl.analysis))
     ACTIVE[cb.message.chat.id] = a
     await show_prompt(cb.message, a, db)
 

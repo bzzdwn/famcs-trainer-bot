@@ -9,7 +9,7 @@ from enum import Enum
 import sympy as sp
 from pebble import ProcessPool
 
-from core.parser import ParseError, parse_answer, parse_trusted, parse_value, split_constant
+from core.parser import ParseError, parse_answer, parse_trusted, parse_value, parse_vars, split_constant
 
 OK, WRONG, SIGN, FACTOR, NO_CONST, PARSE_ERROR, TIMEOUT = (
     "ok", "wrong", "sign", "factor", "no_const", "parse_error", "timeout")
@@ -69,15 +69,31 @@ def _close(u: float, v: float) -> bool:
     return abs(u - v) <= REL_TOL * max(1.0, abs(u), abs(v))
 
 
-def numeric_compare(a: sp.Expr, b: sp.Expr, var: str, domain: tuple[float, float]) -> Cmp:
-    """Сравнение a и b в N_POINTS случайных точках domain (фиксированный SEED)."""
-    syms = [s for s in (a.free_symbols | b.free_symbols) if s.name == var]
+def numeric_compare(a: sp.Expr, b: sp.Expr, var: str | tuple[str, ...], domain: tuple[float, float]) -> Cmp:
+    """Сравнение a и b в N_POINTS случайных точках domain (фиксированный SEED). Поддерживает 1 и более переменных."""
+    vnames = parse_vars(var)
+    all_syms = a.free_symbols | b.free_symbols
+    by_name = {v: [s for s in all_syms if s.name == v] for v in vnames}
     pairs = []
-    for p in _points(domain):
-        subs = {s: p for s in syms}
-        u, v = _real_value(a, subs), _real_value(b, subs)
-        if u is not None and v is not None:
-            pairs.append((u, v))
+    if len(vnames) == 1:
+        syms = by_name[vnames[0]]
+        for p in _points(domain):
+            subs = {s: p for s in syms}
+            u, v = _real_value(a, subs), _real_value(b, subs)
+            if u is not None and v is not None:
+                pairs.append((u, v))
+    else:
+        rng = random.Random(SEED)
+        lo, hi = domain
+        for _ in range(N_POINTS):
+            subs = {}
+            for v in vnames:
+                val = rng.uniform(lo, hi)
+                for s in by_name[v]:
+                    subs[s] = val
+            u, v_val = _real_value(a, subs), _real_value(b, subs)
+            if u is not None and v_val is not None:
+                pairs.append((u, v_val))
     if len(pairs) < MIN_VALID:
         return Cmp.INSUFFICIENT
     if all(_close(u, v) for u, v in pairs):
@@ -123,10 +139,11 @@ _CMP_TO_VERDICT = {
 }
 
 
-def _to_real(e: sp.Expr, var: str) -> sp.Expr:
-    """var → вещественный символ: так diff(Abs(x)) = sign(x), а не через re/im."""
-    xr = sp.Symbol(var, real=True)
-    return e.subs({s: xr for s in e.free_symbols if s.name == var})
+def _to_real(e: sp.Expr, var: str | tuple[str, ...]) -> sp.Expr:
+    """Переменные из var → вещественные символы: так diff(Abs(x)) = sign(x), а не через re/im."""
+    vset = set(parse_vars(var))
+    reals = {v: sp.Symbol(v, real=True) for v in vset}
+    return e.subs({s: reals[s.name] for s in e.free_symbols if s.name in vset})
 
 
 # --- проверки по типам ------------------------------------------------------
@@ -135,9 +152,9 @@ def check_choice(selected: str, correct: list[str]) -> Verdict:
     return Verdict(OK if selected in correct else WRONG)
 
 
-def check_expr(user: str, expected: str, var: str = "x",
+def check_expr(user: str, expected: str, var: str | tuple[str, ...] = "x",
                domain: tuple[float, float] = (-3.0, 3.0), *, symbolic: bool = True) -> Verdict:
-    """expr и transformed_integrand: эквивалентность user и expected."""
+    """expr и transformed_integrand: эквивалентность user и expected (1 или несколько переменных, напр. 'x,y')."""
     try:
         u = parse_answer(user, var)
     except ParseError as e:
@@ -195,8 +212,9 @@ def _same_number(a: sp.Expr, b: sp.Expr) -> bool:
 
 
 def check_value(user: str, expected: str, var: str = "x", domain=None, *, symbolic: bool = True,
-                traps: dict[str, str] | None = None) -> Verdict:
-    """Значение предела: точное равенство; ∞ вводится как oo или ∞. traps: типичное неверное значение → диагноз."""
+                traps: dict[str, str] | None = None, tol: float | None = None) -> Verdict:
+    """Значение предела/вычисления: точное равенство или с абсолютным допуском tol (для приближённых вычислений).
+    ∞ вводится как oo или ∞. traps: типичное неверное значение → диагноз."""
     try:
         u = parse_value(user, var)
     except ParseError as e:
@@ -205,6 +223,15 @@ def check_value(user: str, expected: str, var: str = "x", domain=None, *, symbol
     if _same_number(u, e):
         return Verdict(OK)
     finite = not (u.is_infinite or e.is_infinite)
+    if tol is not None:
+        if finite and abs(sp.N(u - e, 40)) <= sp.Float(tol):
+            return Verdict(OK)
+        for wrong, note in (traps or {}).items():
+            if _same_number(u, sp.sympify(wrong)):
+                return Verdict(WRONG, note)
+        if finite and e != 0 and abs(sp.N(u + e, 40)) <= sp.Float(tol):
+            return Verdict(SIGN, NOTE_SIGN)
+        return Verdict(WRONG)
     if finite and re.search(r"\d[.,]\d", user) and abs(sp.N(u - e, 20)) <= sp.Float("0.02") * abs(sp.N(e, 20)):
         return Verdict(APPROX, NOTE_EXACT)
     for wrong, note in (traps or {}).items():

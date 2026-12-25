@@ -19,7 +19,7 @@ from core.templates import load_templates
 N_INSTANCES = 50
 N_TIMED = 5
 BANK = {k: t for k, t in load_templates(Path(__file__).resolve().parent.parent / "data" / "templates").items()
-        if not t.limit and not t.analysis}  # интегралы; пределы — test_limit_*, исследование — test_analysis_bank
+        if t.integrand}  # интегралы; пределы — test_limit_*, исследование — test_analysis_bank, общие — test_wave*
 IDS = sorted(BANK)
 
 
@@ -63,7 +63,8 @@ def test_blitz_methods():
 def test_generates(tid):
     # generate() внутри делает самопроверку: падение = опечатка в шаблоне
     insts = instances(tid)
-    assert len({tuple(sorted(i.params.items())) for _, i in insts}) > 1
+    want = 2 if BANK[tid].params else 1
+    assert len({tuple(sorted(i.params.items())) for _, i in insts}) >= want
 
 
 @pytest.mark.parametrize("tid", IDS)

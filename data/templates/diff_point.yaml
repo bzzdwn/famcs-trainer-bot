@@ -1,0 +1,166 @@
+# Дифференцируемость в точке (Волна 2: A-15, B3-01/02/04/08/09, КР26-3, C-30)
+
+- id: diff_pt_abs_01
+  topic: diff.point
+  source: "Колода A, A-15"
+  difficulty: A
+  var: x
+  params:
+    a: {int: [1, 6]}
+  statement: "f(x) = |x - {{a}}|"
+  task_text: "Дифференцируема ли функция в точке x = {{a}}?"
+  checkpoints:
+    - type: choice
+      prompt: "Выбери верный ответ"
+      options:
+        - "Нет, f'_- = -1 ≠ 1 = f'_+"
+        - "Да, f' = 0"
+        - "Да, f' = 1"
+        - "Нет, есть разрыв"
+      correct: ["Нет, f'_- = -1 ≠ 1 = f'_+"]
+      hint: "Вычисли левую и правую производные в точке излома x = a."
+  examples:
+    - {number: "A-15", params: {a: 2}, answer: "Нет, f'_- = -1 ≠ 1 = f'_+"}
+
+- id: diff_pt_x2sin_01
+  topic: diff.point
+  source: "Колода B, B3-01"
+  difficulty: B
+  var: x
+  statement: "f(x) = x^2 \\sin\\frac{1}{x}\\ (x \\neq 0),\\quad f(0) = 0"
+  task_text: "Исследуй на дифференцируемость в x = 0"
+  checkpoints:
+    - type: choice
+      prompt: "Дифференцируема ли f в точке x = 0?"
+      options:
+        - "Да, непрерывна и дифф."
+        - "Непрерывна, не дифф."
+        - "Разрыв 1-го рода"
+        - "Разрыв 2-го рода"
+      correct: ["Да, непрерывна и дифф."]
+      hint: "Найди предел (f(x) − f(0))/x = x·sin(1/x) при x → 0."
+    - type: value
+      prompt: "Чему равна производная f'(0)?"
+      expected: "0"
+      hint: "lim_{x → 0} x·sin(1/x) = 0 (бесконечно малая на ограниченную)."
+  examples:
+    - {number: "B3-01", params: {}, answer: "0"}
+
+- id: diff_pt_piecewise_ab_01
+  topic: diff.point
+  source: "Колода B, B3-02"
+  difficulty: B
+  var: x
+  statement: "f(x) = x^2 + 1\\ (x \\leq 1),\\quad f(x) = ax + b\\ (x > 1)"
+  task_text: "При каких a и b функция дифференцируема в x = 1?"
+  checkpoints:
+    - type: choice
+      prompt: "Выбери верную пару (a, b)"
+      options:
+        - "a = 2, b = 0"
+        - "a = 1, b = 1"
+        - "a = 2, b = 1"
+        - "a = 0, b = 2"
+      correct: ["a = 2, b = 0"]
+      hint: "Приравняй значения (непрерывность: a + b = 2) и производные (a = 2)."
+  examples:
+    - {number: "B3-02", params: {}, answer: "a = 2, b = 0"}
+
+- id: diff_pt_cbrt_sq_01
+  topic: diff.point
+  source: "Колода B, B3-04"
+  difficulty: B
+  var: x
+  params:
+    a: {int: [0, 4]}
+  statement: "f(x) = \\sqrt[3]{(x - {{a}})^2}"
+  task_text: "Дифференцируема ли функция в точке x = {{a}}?"
+  checkpoints:
+    - type: choice
+      prompt: "Выбери верный ответ"
+      options:
+        - "Нет, f'_± = ±∞"
+        - "Да, f' = 0"
+        - "Нет, разрыв 1-го рода"
+        - "Да, f' = 2/3"
+      correct: ["Нет, f'_± = ±∞"]
+      hint: "Отношение (f(x) − 0)/(x − a) = (x − a)^(−1/3) стремится к ±∞."
+  examples:
+    - {number: "B3-04", params: {a: 0}, answer: "Нет, f'_± = ±∞"}
+
+- id: diff_pt_xabsx_01
+  topic: diff.point
+  source: "Колода B, B3-08"
+  difficulty: B
+  var: x
+  params:
+    a: {int: [1, 5]}
+  statement: "f(x) = (x - {{a}})|x - {{a}}|"
+  task_text: "Дифференцируема ли функция в точке x = {{a}}?"
+  checkpoints:
+    - type: choice
+      prompt: "Выбери верный ответ"
+      options:
+        - "Да, f' = 0"
+        - "Нет, f'_- = -1 ≠ 1 = f'_+"
+        - "Нет, f'_± = ±∞"
+        - "Да, f' = 2"
+      correct: ["Да, f' = 0"]
+      hint: "Отношение (f(x) − 0)/(x − a) = |x − a| → 0 при x → a."
+  examples:
+    - {number: "B3-08", params: {a: 1}, answer: "Да, f' = 0"}
+
+- id: diff_pt_sqrt_abs_01
+  topic: diff.point
+  source: "Колода B, B3-09"
+  difficulty: B
+  var: x
+  statement: "f(x) = \\sqrt{|x|}"
+  task_text: "Исследуй на непрерывность и дифференцируемость в x = 0"
+  checkpoints:
+    - type: choice
+      prompt: "Выбери верный ответ"
+      options:
+        - "Непрерывна, не дифф. (±∞)"
+        - "Непрерывна и дифф."
+        - "Разрыв 1-го рода"
+        - "Разрыв 2-го рода"
+      correct: ["Непрерывна, не дифф. (±∞)"]
+      hint: "В нуле непрерывна, но √|x|/x = ±1/√|x| → ±∞."
+  examples:
+    - {number: "B3-09", params: {}, answer: "Непрерывна, не дифф. (±∞)"}
+
+- id: diff_pt_kr26_03
+  topic: diff.point
+  source: "КР Вариант 26, задача 3"
+  difficulty: C
+  var: x
+  statement: "f(x) = x^3 - x + 2\\ (x \\leq 1),\\quad f(x) = a\\ln x + bx + 1\\ (x > 1)"
+  task_text: "При каких a и b функция дифференцируема в x = 1?"
+  checkpoints:
+    - type: choice
+      prompt: "Выбери верную пару (a, b)"
+      options:
+        - "a = 1, b = 1"
+        - "a = 2, b = 0"
+        - "a = 0, b = 2"
+        - "a = -1, b = 3"
+      correct: ["a = 1, b = 1"]
+      hint: "Непрерывность даёт b + 1 = 2 (b = 1), равенство производных даёт a + b = 2."
+  examples:
+    - {number: "КР26-3", params: {}, answer: "a = 1, b = 1"}
+
+- id: diff_pt_c30_inv_01
+  topic: diff.point
+  source: "Колода C, C-30"
+  difficulty: C
+  var: x
+  statement: "f(x) = \\int_0^x (2 + \\cos t)\\,dt"
+  task_text: "Найди (f^{-1})'(0)"
+  checkpoints:
+    - type: value
+      prompt: "Введи число (f^{-1})'(0)"
+      expected: "1/3"
+      hint: "f(0) = 0, f'(0) = 2 + cos(0) = 3; по теореме об обратной функции (f⁻¹)'(0) = 1/f'(0)."
+  examples:
+    - {number: "C-30", params: {}, answer: "1/3"}

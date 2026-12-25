@@ -10,7 +10,7 @@ from core.parser import parse_answer
 from core.templates import load_templates
 
 BANK = {k: t for k, t in load_templates(Path(__file__).resolve().parent.parent / "data" / "templates").items()
-        if not t.limit and not t.analysis}  # интегралы; пределы и исследование — свои тесты
+        if t.integrand}  # интегралы; пределы, исследование и общие — свои тесты
 x = sp.Symbol("x")
 
 

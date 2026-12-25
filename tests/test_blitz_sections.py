@@ -115,7 +115,7 @@ def series_section():
 
 async def test_blitz_asks_section(ready):
     await ready.feed(text="/blitz")
-    assert [b for b in ready.bot.buttons() if b.startswith("bs:")] == [f"bs:{INTEGRALS}", f"bs:{LIMITS}"]
+    assert [b for b in ready.bot.buttons() if b.startswith("bs:")] == [f"bs:{LIMITS}", f"bs:{INTEGRALS}"]
 
 
 async def test_section_then_time_then_series(ready):
@@ -196,7 +196,7 @@ async def test_me_shows_both(w):                                               #
     await run(w.db, st.id, 9, LIMITS)
     await w.feed(text="/me")
     text = w.bot.texts()
-    assert "7/10" in text and "9/10" in text and "Интегралы" in text and "Пределы" in text
+    assert "7/10" in text and "9/10" in text and "интегралы" in text.lower() and "пределы" in text.lower()
 
 
 async def test_migration_adds_columns(tmp_path):

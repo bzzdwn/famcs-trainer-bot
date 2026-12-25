@@ -39,9 +39,9 @@ def test_first_six():
 
 
 def test_menu_sees_section():
-    assert sections(BANK)[:2] == [INTEGRALS, LIMITS] and topic_title("limits.lhopital") == "Правило Лопиталя"
-    assert list(available(BANK, LIMITS)) == ["limits.lhopital"]
-    assert [t for t in TOPIC_NAMES if section_of(t) == LIMITS] == ["limits.lhopital"]
+    assert {INTEGRALS, LIMITS} <= set(sections(BANK)) and topic_title("limits.lhopital") == "Правило Лопиталя"
+    assert "limits.lhopital" in available(BANK, LIMITS)
+    assert "limits.lhopital" in [t for t in TOPIC_NAMES if section_of(t) == LIMITS]
 
 
 def test_integrals_untouched_by_limits():

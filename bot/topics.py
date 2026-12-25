@@ -4,10 +4,28 @@ import random
 from core.templates import Template
 
 # раздел — первая часть темы («limits.lhopital» → limits); порядок — как в меню
-INTEGRALS, LIMITS, ANALYSIS = "indef_integral", "limits", "analysis"
-SECTION_NAMES = {INTEGRALS: "Интегралы", LIMITS: "Пределы", ANALYSIS: "Исследование функции"}
+SEQ_LIMITS, LIMITS, DIFF, INTEGRALS, TAYLOR, ANALYSIS, DEF_INTEGRAL = (
+    "seq_limits", "limits", "diff", "indef_integral", "taylor", "analysis", "def_integral",
+)
+SECTION_NAMES = {
+    SEQ_LIMITS: "Пределы последовательностей",
+    LIMITS: "Пределы функций",
+    DIFF: "Дифференцирование",
+    INTEGRALS: "Неопределённые интегралы",
+    TAYLOR: "Формула Тейлора",
+    ANALYSIS: "Исследование функции",
+    DEF_INTEGRAL: "Определённые интегралы",
+}
 
 TOPIC_NAMES = {
+    "seq_limits.basic": "Пределы последовательностей",
+    "limits.func": "Пределы функций",
+    "limits.lhopital": "Правило Лопиталя",
+    "limits.continuity": "Непрерывность и разрывы",
+    "diff.basic": "Производные",
+    "diff.implicit": "Неявные и параметрические",
+    "diff.higher": "Высшие производные",
+    "diff.point": "Дифференцируемость в точке",
     "indef_integral.basic": "Простейшие",
     "indef_integral.subst": "Подстановки",
     "indef_integral.parts": "По частям",
@@ -16,10 +34,18 @@ TOPIC_NAMES = {
     "indef_integral.irrational": "Иррациональные",
     "indef_integral.trig": "Тригонометрические",
     "indef_integral.mixed": "Разные",     # Демидович § 6: метод темой не подсказан
-    "limits.lhopital": "Правило Лопиталя",
+    "taylor.zero": "Разложения в нуле",
+    "taylor.shift": "Разложения в точке x₀",
+    "taylor.apps": "Пределы и приближения",
     "analysis.mono": "Монотонность",
     "analysis.extr": "Экстремумы",
     "analysis.global": "Наибольшее и наименьшее",
+    "analysis.convex": "Выпуклость и перегиб",
+    "analysis.asymptotes": "Асимптоты",
+    "analysis.ineq": "Неравенства",
+    "def_integral.basic": "Вычисление интегралов",
+    "def_integral.apps": "Приложения интеграла",
+    "def_integral.arc_length": "Длина кривой",
 }
 
 

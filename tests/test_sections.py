@@ -14,7 +14,7 @@ from tests.test_train_formula import BANK, STUDENT, w  # noqa: F401  (фикст
 from bot.handlers import train
 
 INT, LIM = "indef_integral", "limits"
-INT_BANK = {k: t for k, t in BANK.items() if not t.limit and not t.analysis}   # только интегралы: пределы — игрушки
+INT_BANK = {k: t for k, t in BANK.items() if t.integrand}   # только интегралы: пределы — игрушки
 
 
 def toy(tid, topic, level="A", method="тип 0/0"):
@@ -34,7 +34,10 @@ def both(n_topics=1):
 # --- разделы -----------------------------------------------------------------------
 
 def test_section_names():
-    assert SECTION_NAMES == {INT: "Интегралы", LIM: "Пределы", "analysis": "Исследование функции"}
+    assert {INT, LIM, "analysis"} <= set(SECTION_NAMES)
+    assert SECTION_NAMES[INT] == "Неопределённые интегралы"
+    assert SECTION_NAMES[LIM] == "Пределы функций"
+    assert SECTION_NAMES["analysis"] == "Исследование функции"
 
 
 @pytest.mark.parametrize("topic, sec", [
@@ -46,7 +49,7 @@ def test_section_of(topic, sec):
 
 def test_only_sections_with_templates():
     assert sections(INT_BANK) == [INT]
-    assert sections(both()) == [INT, LIM]                   # порядок как в SECTION_NAMES
+    assert sections(both()) == [LIM, INT]                   # порядок как в SECTION_NAMES
 
 
 def test_available_by_section():
@@ -103,7 +106,7 @@ def test_blitz_is_integrals_only_for_now():
 async def test_train_asks_section_when_two(w):                              # noqa: F811
     w.bank = both()
     await w.feed(text="/train")
-    assert [b for b in w.bot.buttons() if b.startswith("s:")] == [f"s:{INT}", f"s:{LIM}"]
+    assert [b for b in w.bot.buttons() if b.startswith("s:")] == [f"s:{LIM}", f"s:{INT}"]
     assert not [b for b in w.bot.buttons() if b.startswith("t:")]
 
 

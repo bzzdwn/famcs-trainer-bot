@@ -121,7 +121,8 @@ class TrainSession:
         self._results: list[str] = []          # first_try | later | revealed | skipped
         self._dropped = False
         self._start_direct = self._direct = direct
-        finals = [i for i, cp in enumerate(instance.checkpoints) if cp.type in FINAL]
+        finals = [i for i, cp in enumerate(instance.checkpoints)
+                  if cp.type in FINAL or (cp.type == "expr" and not cp.distractors)]
         # исследование функции: финалы «Сразу ответ» (direct_only) — несколько вводов подряд, по шагам их нет
         self._direct_idx = [i for i, cp in enumerate(instance.checkpoints) if cp.direct_only]
         self._final = self._direct_idx[0] if self._direct_idx else finals[-1] if finals else None
@@ -142,7 +143,7 @@ class TrainSession:
                     rng.shuffle(opts)
                 shown = tuple(cp.labels[o] for o in opts) if cp.labels else tuple(opts)   # варианты-формулы
                 self._buttons[i] = (shown, tuple(opts), {k for k, o in enumerate(opts) if o in cp.correct})
-            elif cp.type in ("expr", "transformed_integrand") and (not free_input or cp.role == "reduce"):
+            elif cp.type in ("expr", "transformed_integrand") and cp.distractors and (not free_input or cp.role == "reduce"):
                 # приведение вводом не спрашиваем: исходное выражение равно своей дроби
                 srcs = [cp.expected, *cp.distractors]
                 rng.shuffle(srcs)
@@ -341,7 +342,12 @@ class TrainSession:
         self._ensure("input")
         cp = self._cp
         expected = self.inst.integrand if cp.type == "antiderivative" else cp.expected
-        extra = {"traps": cp.traps} if cp.type == "value" else {}
+        extra = {}
+        if cp.type == "value":
+            if cp.traps is not None:
+                extra["traps"] = cp.traps
+            if cp.tol is not None:
+                extra["tol"] = cp.tol
         verdict = self._check(cp.type, raw, expected, cp.var, cp.domain, **extra)
         return self._register(verdict, raw, input_method)
 
@@ -374,7 +380,8 @@ class TrainSession:
         self._answer_hints = (direct, hints)
 
     def _on_final(self) -> bool:
-        return not self._in_method and (self._direct or self._cp.type in FINAL)
+        return not self._in_method and (
+            self._direct or self._cp.type in FINAL or (self._cp.type == "expr" and not self._cp.distractors))
 
     def _ladder(self) -> tuple[Hint, ...]:
         if self._on_final():

@@ -1,0 +1,279 @@
+# Разложения по формуле Маклорена (Волна 3: A-08/19/32, B7, C-31/32, КР25-7)
+
+- id: tay_exp_01
+  topic: taylor.zero
+  source: "Колода A, A-08"
+  difficulty: A
+  var: x
+  params:
+    a: {int: [2, 5]}
+  statement: "f(x) = e^{{{a}}x}"
+  task_text: "Разложи по формуле Маклорена до x³ (введи многочлен без o(x³))"
+  checkpoints:
+    - type: expr
+      prompt: "Введи многочлен Тейлора до x³"
+      expected: "1 + a*x + (a*x)**2/2 + (a*x)**3/6"
+      hint: "Подставь t = ax в разложение e^t = 1 + t + t²/2 + t³/6 + o(t³)."
+  examples:
+    - {number: "A-08", params: {a: 2}, answer: "1 + 2*x + 2*x**2 + 4*x**3/3"}
+
+- id: tay_sin_01
+  topic: taylor.zero
+  source: "Колода A, A-19"
+  difficulty: A
+  var: x
+  params:
+    a: {int: [1, 4]}
+  statement: "f(x) = \\sin({{a}}x)"
+  task_text: "Разложи по формуле Маклорена до x³ (без o(x³))"
+  checkpoints:
+    - type: expr
+      prompt: "Введи многочлен Тейлора до x³"
+      expected: "a*x - (a*x)**3/6"
+      hint: "Подставь t = ax в sin t = t − t³/6 + o(t³)."
+  examples:
+    - {number: "A-19", params: {a: 1}, answer: "x - x**3/6"}
+
+- id: tay_cos_01
+  topic: taylor.zero
+  source: "Колода A, A-32"
+  difficulty: A
+  var: x
+  params:
+    a: {int: [1, 3]}
+  statement: "f(x) = \\cos({{a}}x)"
+  task_text: "Разложи по формуле Маклорена до x⁴ (без o(x⁴))"
+  checkpoints:
+    - type: expr
+      prompt: "Введи многочлен Тейлора до x⁴"
+      expected: "1 - (a*x)**2/2 + (a*x)**4/24"
+      hint: "Подставь t = ax в cos t = 1 − t²/2 + t⁴/24 + o(t⁴)."
+  examples:
+    - {number: "A-32", params: {a: 1}, answer: "1 - x**2/2 + x**4/24"}
+
+- id: tay_b701_expsin_01
+  topic: taylor.zero
+  source: "Колода B, B7-01"
+  difficulty: B
+  var: x
+  statement: "f(x) = e^{\\sin x}"
+  task_text: "Разложи по степеням x до x⁴ (без o(x⁴))"
+  checkpoints:
+    - type: expr
+      prompt: "Введи многочлен Тейлора до x⁴"
+      expected: "1 + x + x**2/2 - x**4/8"
+      hint: "Подставь t = x − x³/6 + o(x⁴) в 1 + t + t²/2 + t³/6 + t⁴/24."
+  examples:
+    - {number: "B7-01", params: {}, answer: "1 + x + x**2/2 - x**4/8"}
+
+- id: tay_b702_rat_n_01
+  topic: taylor.zero
+  source: "Колода B, B7-02"
+  difficulty: B
+  var: x
+  statement: "f(x) = \\frac{x}{1 - x - 2x^2}"
+  task_text: "Разложи по степеням x до x^n (коэффициент a_k при x^k)"
+  checkpoints:
+    - type: choice
+      prompt: "Выбери коэффициент a_k при x^k"
+      options:
+        - "(2^k - (-1)^k) / 3"
+        - "(2^k + (-1)^k) / 3"
+        - "(2^(k+1) - (-1)^k) / 3"
+        - "2^k - (-1)^k"
+      correct: ["(2^k - (-1)^k) / 3"]
+      hint: "Разложи на простые дроби: (1/3)·(1/(1 − 2x) − 1/(1 + x)) и примени геометрическую прогрессию."
+  examples:
+    - {number: "B7-02", params: {}, answer: "(2^k - (-1)^k) / 3"}
+
+- id: tay_b704_tan_01
+  topic: taylor.zero
+  source: "Колода B, B7-04"
+  difficulty: B
+  var: x
+  statement: "f(x) = \\mathrm{tg}\\, x"
+  task_text: "Разложи по степеням x до x⁵ (без o(x⁵))"
+  checkpoints:
+    - type: expr
+      prompt: "Введи многочлен Тейлора до x⁵"
+      expected: "x + x**3/3 + 2*x**5/15"
+      hint: "Раздели ряд sin x на ряд cos x до x⁵ (или умножь на 1/(1 − (x²/2 − x⁴/24)))."
+  examples:
+    - {number: "B7-04", params: {}, answer: "x + x**3/3 + 2*x**5/15"}
+
+- id: tay_b705_sqrt_01
+  topic: taylor.zero
+  source: "Колода B, B7-05"
+  difficulty: B
+  var: x
+  params:
+    a: {int: [1, 3]}
+  statement: "f(x) = \\sqrt{1 + {{a}}x^2}"
+  task_text: "Разложи по степеням x до x⁴ (без o(x⁴))"
+  checkpoints:
+    - type: expr
+      prompt: "Введи многочлен Тейлора до x⁴"
+      expected: "1 + a*x**2/2 - a**2*x**4/8"
+      hint: "Используй биномиальный ряд (1 + t)^(1/2) = 1 + t/2 − t²/8 + o(t²) с t = ax²."
+  examples:
+    - {number: "B7-05", params: {a: 1}, answer: "1 + x**2/2 - x**4/8"}
+
+- id: tay_b706_cos2_01
+  topic: taylor.zero
+  source: "Колода B, B7-06"
+  difficulty: B
+  var: x
+  statement: "f(x) = \\cos^2 x"
+  task_text: "Разложи по степеням x до x⁴ (без o(x⁴))"
+  checkpoints:
+    - type: expr
+      prompt: "Введи многочлен Тейлора до x⁴"
+      expected: "1 - x**2 + x**4/3"
+      hint: "Понизь степень: cos²x = (1 + cos 2x)/2, затем разложи cos(2x) до x⁴."
+  examples:
+    - {number: "B7-06", params: {}, answer: "1 - x**2 + x**4/3"}
+
+- id: tay_b709_logexp_01
+  topic: taylor.zero
+  source: "Колода B, B7-09"
+  difficulty: B
+  var: x
+  statement: "f(x) = \\ln(1 + e^x)"
+  task_text: "Разложи по степеням x до x³ (без o(x³))"
+  checkpoints:
+    - type: expr
+      prompt: "Введи многочлен Тейлора до x³"
+      expected: "log(2) + x/2 + x**2/8"
+      hint: "Вынеси 2: ln(2) + ln(1 + (e^x − 1)/2); коэффициент при x³ обнуляется."
+  examples:
+    - {number: "B7-09", params: {}, answer: "log(2) + x/2 + x**2/8"}
+
+- id: tay_b710_sec_01
+  topic: taylor.zero
+  source: "Колода B, B7-10"
+  difficulty: B
+  var: x
+  statement: "f(x) = \\frac{1}{\\cos x}"
+  task_text: "Разложи по степеням x до x⁴ (без o(x⁴))"
+  checkpoints:
+    - type: expr
+      prompt: "Введи многочлен Тейлора до x⁴"
+      expected: "1 + x**2/2 + 5*x**4/24"
+      hint: "Запиши 1/(1 − t) = 1 + t + t² + o(t²), где t = x²/2 − x⁴/24 + o(x⁴)."
+  examples:
+    - {number: "B7-10", params: {}, answer: "1 + x**2/2 + 5*x**4/24"}
+
+- id: tay_b711_sinh_n_01
+  topic: taylor.zero
+  source: "Колода B, B7-11"
+  difficulty: B
+  var: x
+  statement: "f(x) = \\mathrm{sh}\\, x"
+  task_text: "Разложи по степеням x до x^n (общий член ряда)"
+  checkpoints:
+    - type: choice
+      prompt: "Выбери общий член разложения sh x"
+      options:
+        - "x^(2k+1) / (2k+1)!"
+        - "(-1)^k x^(2k+1) / (2k+1)!"
+        - "x^(2k) / (2k)!"
+        - "x^k / k!"
+      correct: ["x^(2k+1) / (2k+1)!"]
+      hint: "sh x = (e^x − e^(−x))/2: остаются только нечётные степени с плюсами."
+  examples:
+    - {number: "B7-11", params: {}, answer: "x^(2k+1) / (2k+1)!"}
+
+- id: tay_b712_log2x_n_01
+  topic: taylor.zero
+  source: "Колода B, B7-12"
+  difficulty: B
+  var: x
+  statement: "f(x) = \\ln(2 + x)"
+  task_text: "Разложи по степеням x до x^n (общий член при k ≥ 1)"
+  checkpoints:
+    - type: choice
+      prompt: "Выбери член при x^k (свободный член ln 2)"
+      options:
+        - "(-1)^(k-1) x^k / (k·2^k)"
+        - "(-1)^k x^k / (k·2^k)"
+        - "(-1)^(k-1) x^k / (k!·2^k)"
+        - "(-1)^(k-1) x^k / 2^k"
+      correct: ["(-1)^(k-1) x^k / (k·2^k)"]
+      hint: "Вынеси 2: ln(2 + x) = ln 2 + ln(1 + x/2)."
+  examples:
+    - {number: "B7-12", params: {}, answer: "(-1)^(k-1) x^k / (k·2^k)"}
+
+- id: tay_b715_xatan_01
+  topic: taylor.zero
+  source: "Колода B, B7-15"
+  difficulty: B
+  var: x
+  statement: "f(x) = x\\,\\mathrm{arctg}\\, x"
+  task_text: "Разложи по степеням x до x⁴ (без o(x⁴))"
+  checkpoints:
+    - type: expr
+      prompt: "Введи многочлен Тейлора до x⁴"
+      expected: "x**2 - x**4/3"
+      hint: "Умножь разложение arctg x = x − x³/3 + o(x³) на x."
+  examples:
+    - {number: "B7-15", params: {}, answer: "x**2 - x**4/3"}
+
+- id: tay_b716_cbrt_01
+  topic: taylor.zero
+  source: "Колода B, B7-16"
+  difficulty: B
+  var: x
+  statement: "f(x) = \\sqrt[3]{1 + x}"
+  task_text: "Разложи по степеням x до x³ (без o(x³))"
+  checkpoints:
+    - type: expr
+      prompt: "Введи многочлен Тейлора до x³"
+      expected: "1 + x/3 - x**2/9 + 5*x**3/81"
+      hint: "Примени биномиальное разложение (1 + x)^α при α = 1/3."
+  examples:
+    - {number: "B7-16", params: {}, answer: "1 + x/3 - x**2/9 + 5*x**3/81"}
+
+- id: tay_c31_si_01
+  topic: taylor.zero
+  source: "Колода C, C-31"
+  difficulty: C
+  var: x
+  statement: "F(x) = \\int_0^x \\frac{\\sin t}{t}\\,dt"
+  task_text: "Разложи по степеням x до x⁵ (без o(x⁵))"
+  checkpoints:
+    - type: expr
+      prompt: "Введи многочлен Тейлора до x⁵"
+      expected: "x - x**3/18 + x**5/600"
+      hint: "Разложи sin(t)/t = 1 − t²/6 + t⁴/120 + o(t⁴) и проинтегрируй почленно от 0 до x."
+  examples:
+    - {number: "C-31", params: {}, answer: "x - x**3/18 + x**5/600"}
+
+- id: tay_c32_ti_01
+  topic: taylor.zero
+  source: "Колода C, C-32"
+  difficulty: C
+  var: x
+  statement: "F(x) = \\int_0^x \\frac{\\mathrm{arctg}\\, t}{t}\\,dt"
+  task_text: "Разложи по степеням x до x⁵ (без o(x⁵))"
+  checkpoints:
+    - type: expr
+      prompt: "Введи многочлен Тейлора до x⁵"
+      expected: "x - x**3/9 + x**5/25"
+      hint: "Разложи arctg(t)/t = 1 − t²/3 + t⁴/5 + o(t⁴) и проинтегрируй почленно."
+  examples:
+    - {number: "C-32", params: {}, answer: "x - x**3/9 + x**5/25"}
+
+- id: tay_kr25_07
+  topic: taylor.zero
+  source: "КР Вариант 25, задача 7"
+  difficulty: C
+  var: x
+  statement: "f(x) = \\frac{\\sin x}{1 - x + x^2}"
+  task_text: "Разложи по степеням x до x⁵ (без o(x⁵))"
+  checkpoints:
+    - type: expr
+      prompt: "Введи многочлен Тейлора до x⁵"
+      expected: "x + x**2 - x**3/6 - 7*x**4/6 - 119*x**5/120"
+      hint: "Запиши 1/(1 − x + x²) = (1 + x)/(1 + x³) = 1 + x − x³ − x⁴ + o(x⁵) и умножь на sin x."
+  examples:
+    - {number: "КР25-7", params: {}, answer: "x + x**2 - x**3/6 - 7*x**4/6 - 119*x**5/120"}

@@ -154,7 +154,17 @@ def answer_hints(inst: Instance, direct: bool = False) -> tuple[Hint, ...]:
     if inst.limit_hints is not None:
         ladder = inst.limit_hints[direct]
         return tuple(Hint(i, text, latex, i == len(ladder)) for i, (text, latex) in enumerate(ladder, 1))
-    k = next(i for i, c in enumerate(inst.checkpoints) if c.type == "antiderivative")
+    k = next((i for i, c in enumerate(inst.checkpoints) if c.type == "antiderivative"), None)
+    if k is None:
+        cp = inst.checkpoints[-1]
+        before = inst.checkpoints[:-1]
+        steps: list[tuple[str, str | None]] = []
+        if direct and before and before[0].hint:
+            steps.append((before[0].hint, None))
+        if cp.hint:
+            steps.append((cp.hint, None))
+        steps.extend(cp.extra_hints)
+        return tuple(Hint(i, text, latex, i == len(steps)) for i, (text, latex) in enumerate(steps, 1))
     cp, before = inst.checkpoints[k], inst.checkpoints[:k]
     mid = next((c for c in reversed(before) if c.type in ("expr", "transformed_integrand")), None)
     sub = mid if mid and mid.type == "transformed_integrand" else None

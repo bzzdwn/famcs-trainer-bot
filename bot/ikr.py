@@ -207,10 +207,21 @@ def _format_ref(tpl: Template, rng: random.Random) -> tuple[str, str]:
             for role, val in directs.items():
                 parts.append(f"{role}: {val or 'нет'}")
         return f"{task_text}:\n${inst.statement_latex}$", "; ".join(parts) or "см. решение"
-    # неопределённый интеграл
-    anti_cp = next(cp for cp in inst.checkpoints if cp.type == "antiderivative")
-    ans = ru_latex(parse_trusted(anti_cp.reference, tpl.var), tpl.var)
-    return f"Вычислить интеграл:\n${inst.statement_latex}$", f"${ans} + C$"
+    if tpl.integrand:
+        # неопределённый интеграл
+        anti_cp = next(cp for cp in inst.checkpoints if cp.type == "antiderivative")
+        ans = ru_latex(parse_trusted(anti_cp.reference, tpl.var), tpl.var)
+        return f"Вычислить интеграл:\n${inst.statement_latex}$", f"${ans} + C$"
+    # общий шаблон (Волны 1–5)
+    task_text = inst.task_text or "Решить задачу"
+    cp = inst.checkpoints[-1]
+    if cp.type == "choice":
+        ans = cp.correct[0]
+    elif cp.type in ("value", "expr"):
+        ans = f"${ru_latex(parse_trusted(cp.expected, cp.var), cp.var)}$"
+    else:
+        ans = cp.expected or "нет"
+    return f"{task_text}:\n${inst.statement_latex}$", ans
 
 
 def _pick_slots(pool: IkrPool, rng: random.Random) -> list[IkrSlot]:

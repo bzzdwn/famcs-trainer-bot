@@ -6,29 +6,33 @@ from pathlib import Path
 import sympy as sp
 import yaml
 
-from core.parser import ALIASES, CONSTS, FUNCS
+from core.parser import ALIASES, CONSTS, FUNCS, parse_vars
 
-CHECKPOINT_TYPES = {"choice", "expr", "transformed_integrand", "antiderivative"}
+CHECKPOINT_TYPES = {"choice", "expr", "transformed_integrand", "antiderivative", "value", "points", "intervals"}
 DIFFICULTIES = {"A", "B", "C"}
 DEFAULT_DOMAIN = (-3.0, 3.0)
 
 TOP_KEYS = {"id", "topic", "source", "difficulty", "var", "params", "constraints",
             "integrand", "statement", "checkpoints", "blitz_method", "method_alternatives", "examples",
             "limit", "ratio", "product", "diff", "power", "reduce", "reduce_other", "steps", "value", "group",
-            "analysis"}
+            "analysis", "task_text", "direct"}
 TOP_REQUIRED = {"id", "topic", "difficulty", "var", "integrand", "checkpoints"}
+GENERIC_REQUIRED = {"id", "topic", "difficulty", "var", "statement", "checkpoints"}
 LIMIT_KINDS = ("ratio", "product", "diff", "power")
-LIMIT_KEYS = {"limit", *LIMIT_KINDS, "reduce", "reduce_other", "steps", "value"}
+LIMIT_KEYS = {"limit", *LIMIT_KINDS, "reduce", "reduce_other", "value"}
 LIMIT_REQUIRED = {"id", "topic", "difficulty", "var", "limit"}
 ANALYSIS_TASKS = ("mono", "extr", "segment", "sup", "sequence", "proof")
 ANALYSIS_REQUIRED = {"id", "topic", "difficulty", "var", "analysis"}
 CP_KEYS = {"type", "prompt", "hint", "var", "options", "correct", "expected", "substitution",
-           "same_as", "distractors", "skippable", "reference", "domain"}
+           "same_as", "distractors", "skippable", "reference", "domain", "tol", "traps", "input_only"}
 CP_REQUIRED = {
     "choice": {"options", "correct"},
     "expr": {"expected"},
     "transformed_integrand": {"expected", "var", "substitution"},
     "antiderivative": {"reference"},
+    "value": {"expected"},
+    "points": {"expected"},
+    "intervals": {"expected"},
 }
 CONSTRAINT_NAMES = {"gcd", "Abs", "Mod", "and", "or", "not"}
 
@@ -71,6 +75,9 @@ class Checkpoint:
     skippable: bool = False
     reference: str | None = None       # antiderivative
     domain: tuple = DEFAULT_DOMAIN     # числа или строки-выражения от параметров
+    tol: float | None = None           # value: абсолютный допуск для приближённых вычислений
+    traps: dict[str, str] | None = None  # value: типичное неверное значение → диагноз
+    input_only: bool = False           # expr: ввод текстом, без генерации кнопок-дистракторов
 
 
 @dataclass(frozen=True)
@@ -125,6 +132,9 @@ class Template:
     limit: LimitSpec | None = None               # не None — задача на предел: integrand и checkpoints пустые
     group: str | None = None                     # близнецы (та же задача в другой обёртке) не идут подряд
     analysis: AnalysisSpec | None = None         # не None — исследование функции
+    task_text: str | None = None                 # текст задания («Вычисли предел последовательности»)
+    steps: bool | None = None                    # явный флаг режима «По шагам» (для общих шаблонов)
+    direct: bool | None = None                   # явный флаг режима «Сразу ответ» (для общих шаблонов)
 
 
 # --- валидация --------------------------------------------------------------
@@ -187,10 +197,13 @@ def _parse_checkpoint(i: int, raw, tpl_var: str, params: set[str], fail) -> Chec
         fail(f"{where}: нет полей {sorted(missing)}")
 
     var = raw.get("var")
-    if var is not None and (not isinstance(var, str) or not _NAME_RE.match(var) or var in params):
-        fail(f"{where}: недопустимая переменная «{var}»")
+    if var is not None:
+        vnames = parse_vars(var) if isinstance(var, str) else ()
+        if not vnames or any(not _NAME_RE.match(v) or v in params for v in vnames):
+            fail(f"{where}: недопустимая переменная «{var}»")
     cp_var = var or tpl_var
-    formula_names = params | {cp_var}
+    cp_vnames = set(parse_vars(cp_var))
+    formula_names = params | cp_vnames
 
     options = tuple(raw.get("options", ()))
     correct = tuple(raw.get("correct", ()))
@@ -200,14 +213,34 @@ def _parse_checkpoint(i: int, raw, tpl_var: str, params: set[str], fail) -> Chec
         if not set(correct) <= set(options):
             fail(f"{where}: correct {sorted(set(correct) - set(options))} нет в options")
 
-    for key in ("expected", "reference"):
-        if key in raw:
-            _check_formula(raw[key], formula_names, f"{where}.{key}", fail)
+    if ctype == "value":
+        _check_formula(str(raw["expected"]), params, f"{where}.expected", fail)
+    elif ctype in ("points", "intervals"):
+        if not isinstance(raw["expected"], str):
+            fail(f"{where}.expected: ожидалась строка")
+    else:
+        for key in ("expected", "reference"):
+            if key in raw:
+                _check_formula(raw[key], formula_names, f"{where}.{key}", fail)
     if "substitution" in raw:
-        _check_formula(raw["substitution"], params | {tpl_var}, f"{where}.substitution", fail)
+        _check_formula(raw["substitution"], params | set(parse_vars(tpl_var)), f"{where}.substitution", fail)
     distractors = tuple(raw.get("distractors", ()))
     for d in distractors:
         _check_formula(d, formula_names, f"{where}.distractors", fail)
+
+    tol = raw.get("tol")
+    if tol is not None:
+        if ctype != "value" or not isinstance(tol, (int, float)) or isinstance(tol, bool) or tol <= 0:
+            fail(f"{where}: tol — положительное число, допустим только у value")
+        tol = float(tol)
+
+    traps = raw.get("traps")
+    if traps is not None:
+        if ctype != "value" or not isinstance(traps, dict):
+            fail(f"{where}: traps — словарь {{значение: пояснение}}, допустим только у value")
+        traps = {str(k): str(v) for k, v in traps.items()}
+        for k in traps:
+            _check_formula(k, params, f"{where}.traps", fail)
 
     same_as = raw.get("same_as")
     if same_as is not None:
@@ -227,12 +260,13 @@ def _parse_checkpoint(i: int, raw, tpl_var: str, params: set[str], fail) -> Chec
             _check_formula(end, params, f"{where}.domain", fail)
             dom.append(end)
 
+    expected = str(raw["expected"]) if "expected" in raw else None
     return Checkpoint(
         type=ctype, prompt=str(raw.get("prompt", "")), hint=raw.get("hint"), var=var,
-        options=options, correct=correct, expected=raw.get("expected"),
+        options=options, correct=correct, expected=expected,
         substitution=raw.get("substitution"), same_as=same_as, distractors=distractors,
         skippable=bool(raw.get("skippable", False)), reference=raw.get("reference"),
-        domain=tuple(dom),
+        domain=tuple(dom), tol=tol, traps=traps, input_only=bool(raw.get("input_only", False)),
     )
 
 
@@ -323,10 +357,13 @@ def parse_template(raw: dict, source: str = "<dict>") -> Template:
         fail(f"неизвестные ключи {sorted(unknown)}")
     is_limit = "limit" in raw
     is_analysis = "analysis" in raw
+    is_integral = "integrand" in raw
+    is_generic = not (is_limit or is_analysis or is_integral)
     if is_limit and is_analysis:
         fail("limit и analysis вместе")
     is_proof = is_analysis and isinstance(raw["analysis"], dict) and raw["analysis"].get("task") == "proof"
-    missing = (LIMIT_REQUIRED if is_limit else ANALYSIS_REQUIRED if is_analysis else TOP_REQUIRED) - set(raw)
+    req = LIMIT_REQUIRED if is_limit else ANALYSIS_REQUIRED if is_analysis else GENERIC_REQUIRED if is_generic else TOP_REQUIRED
+    missing = req - set(raw)
     if missing:
         fail(f"нет полей {sorted(missing)}")
     if is_limit:
@@ -341,20 +378,23 @@ def parse_template(raw: dict, source: str = "<dict>") -> Template:
     if raw["difficulty"] not in DIFFICULTIES:
         fail(f"difficulty должен быть из {sorted(DIFFICULTIES)}")
     var = raw["var"]
-    if not isinstance(var, str) or not _NAME_RE.match(var):
+    vnames = parse_vars(var) if isinstance(var, str) else ()
+    if not vnames or any(not _NAME_RE.match(v) for v in vnames):
+        fail(f"недопустимая переменная «{var}»")
+    if not is_generic and len(vnames) != 1:
         fail(f"недопустимая переменная «{var}»")
 
     raw_params = raw.get("params") or {}
     if not isinstance(raw_params, dict):
         fail("params: ожидался словарь")
-    if var in raw_params:
+    if set(vnames) & set(raw_params):
         fail(f"параметр совпадает с переменной «{var}»")
     params = {name: _parse_param(name, spec, fail) for name, spec in raw_params.items()}
     names = set(params)
 
     limit = _parse_limit(raw, var, names, fail) if is_limit else None
     analysis = _parse_analysis(raw, var, names, fail) if is_analysis else None
-    if not is_limit and not is_analysis:
+    if is_integral:
         _check_formula(raw["integrand"], names | {var}, "integrand", fail)
 
     constraints = tuple(raw.get("constraints") or ())
@@ -371,6 +411,8 @@ def parse_template(raw: dict, source: str = "<dict>") -> Template:
         fail("checkpoints: нужен непустой список")
     if is_proof and any(isinstance(c, dict) and c.get("type") != "choice" for c in cps_raw):
         fail("proof: только точки choice")
+    if is_generic and any(isinstance(c, dict) and c.get("type") in ("antiderivative", "transformed_integrand") for c in cps_raw):
+        fail("для antiderivative / transformed_integrand требуется integrand")
     cps = tuple(_parse_checkpoint(i, cp, var, names, fail) for i, cp in enumerate(cps_raw))
 
     statement = raw.get("statement")
@@ -407,9 +449,22 @@ def parse_template(raw: dict, source: str = "<dict>") -> Template:
         if is_analysis:
             if not isinstance(ex["answer"], dict):
                 fail(f"{where}.answer: у исследования функции — словарь")
+        elif is_generic:
+            last_cp = cps[-1]
+            ans = str(ex["answer"])
+            if last_cp.type == "choice":
+                if ans not in last_cp.options:
+                    fail(f"{where}.answer: «{ans}» нет среди options")
+            elif last_cp.type in ("points", "intervals"):
+                if not isinstance(ex["answer"], str):
+                    fail(f"{where}.answer: ожидалась строка")
+            elif last_cp.type == "value":
+                _check_formula(ans, set(), f"{where}.answer", fail)
+            else:
+                _check_formula(ans, set(parse_vars(last_cp.var or var)), f"{where}.answer", fail)
         else:
             _check_formula(ex["answer"], {var}, f"{where}.answer", fail)
-        examples.append(Example(str(ex["number"]), dict(p), ex["answer"]))
+        examples.append(Example(str(ex["number"]), dict(p), ex["answer"] if is_analysis else str(ex["answer"])))
 
     return Template(
         id=str(raw["id"]), topic=str(raw["topic"]), source=str(raw.get("source", "")),
@@ -417,6 +472,9 @@ def parse_template(raw: dict, source: str = "<dict>") -> Template:
         checkpoints=cps, constraints=constraints, statement=statement,
         blitz_method=raw.get("blitz_method"), method_alternatives=tuple(alts), examples=tuple(examples),
         file=source, limit=limit, group=group, analysis=analysis,
+        task_text=raw.get("task_text"),
+        steps=raw.get("steps") if is_generic else None,
+        direct=raw.get("direct") if is_generic else None,
     )
 
 

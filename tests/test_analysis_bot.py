@@ -164,7 +164,7 @@ def test_section_and_topics():
     assert TOPIC_NAMES["analysis.mono"] == "Монотонность"
     assert TOPIC_NAMES["analysis.extr"] == "Экстремумы"
     assert TOPIC_NAMES["analysis.global"] == "Наибольшее и наименьшее"
-    assert list(SECTION_NAMES)[-1] == "analysis"
+    assert "analysis" in SECTION_NAMES
     assert "analysis" in sections({**BANK, **{t.id: t for t in TPL.values()}})
 
 

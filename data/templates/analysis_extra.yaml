@@ -1,0 +1,364 @@
+# Исследование функции: монотонность, экстремумы, выпуклость/перегиб, асимптоты, неравенства (Волна 5: 21 задача)
+
+- id: an_ex_a09_mono_01
+  topic: analysis.mono
+  source: "Колода A, A-09"
+  difficulty: A
+  var: x
+  params:
+    a: {int: [1, 4]}
+  statement: "y = x^3 - 3 \\cdot {{a}}^2 x"
+  task_text: "Найди промежутки возрастания функции"
+  checkpoints:
+    - type: intervals
+      prompt: "Введи интервалы возрастания (например: (-oo; -1), (1; +oo))"
+      expected: "(-oo; -{{a}}), ({{a}}; oo)"
+      hint: "Найди производную y' = 3(x² − a²) и реши y' > 0."
+  examples:
+    - {number: "A-09", params: {a: 1}, answer: "(-oo; -1), (1; +oo)"}
+
+- id: an_ex_a20_inflect_01
+  topic: analysis.convex
+  source: "Колода A, A-20"
+  difficulty: A
+  var: x
+  params:
+    a: {int: [1, 5]}
+  statement: "y = x^3 - 3 \\cdot {{a}}x^2 + 5"
+  task_text: "Найди абсциссу точки перегиба функции"
+  checkpoints:
+    - type: value
+      prompt: "Введи x точки перегиба"
+      expected: "a"
+      hint: "Найди вторую производную y'' = 6x − 6a и реши y'' = 0."
+  examples:
+    - {number: "A-20", params: {a: 2}, answer: "2"}
+
+- id: an_ex_a30_extr_01
+  topic: analysis.extr
+  source: "Колода A, A-30"
+  difficulty: A
+  var: x
+  params:
+    a: {int: [1, 5]}
+  statement: "y = x^2 - 2 \\cdot {{a}}x + 7"
+  task_text: "Найди точку локального минимума функции"
+  checkpoints:
+    - type: value
+      prompt: "Введи x точки минимума"
+      expected: "a"
+      hint: "Реши y' = 2x − 2a = 0; y'' = 2 > 0, значит минимум."
+  examples:
+    - {number: "A-30", params: {a: 2}, answer: "2"}
+
+- id: an_ex_b801_extr_01
+  topic: analysis.extr
+  source: "Колода B, B8-01"
+  difficulty: B
+  var: x
+  params:
+    a: {int: [1, 4]}
+  statement: "y = \\frac{x}{x^2 + {{a}}^2}"
+  task_text: "Найди точки локального экстремума функции"
+  checkpoints:
+    - type: points
+      prompt: "Введи точки экстремума через «;» (например: -1; 1)"
+      expected: "-{{a}}; {{a}}"
+      hint: "y' = (a² − x²)/(x² + a²)² меняет знак в точках x = ±a."
+  examples:
+    - {number: "B8-01", params: {a: 1}, answer: "-1; 1"}
+
+- id: an_ex_b802_convex_01
+  topic: analysis.convex
+  source: "Колода B, B8-02"
+  difficulty: B
+  var: x
+  params:
+    a: {int: [1, 5]}
+  statement: "y = {{a}}x \\ln x, \\quad x > 0"
+  task_text: "Исследуй выпуклость и найди точки перегиба"
+  checkpoints:
+    - type: choice
+      prompt: "Выбери верное утверждение для x > 0"
+      options:
+        - "Вогнута (y''>0), перегиба нет"
+        - "Выпукла (y''<0), перегиба нет"
+        - "Точка перегиба x = 1"
+        - "Точка перегиба x = 1/e"
+      correct: ["Вогнута (y''>0), перегиба нет"]
+      hint: "Вычисли вторую производную: y'' = a/x > 0 при всех x > 0."
+  examples:
+    - {number: "B8-02", params: {a: 1}, answer: "Вогнута (y''>0), перегиба нет"}
+
+- id: an_ex_b803_asymp_01
+  topic: analysis.asymptotes
+  source: "Колода B, B8-03"
+  difficulty: B
+  var: x
+  params:
+    a: {int: [1, 4]}
+  statement: "y = \\frac{x^2 + 1}{x - {{a}}}"
+  task_text: "Найди наклонную асимптоту графика функции"
+  checkpoints:
+    - type: expr
+      prompt: "Введи правую часть уравнения y = kx + b"
+      expected: "x + a"
+      hint: "Выдели целую часть: (x² + 1)/(x − a) = x + a + (a² + 1)/(x − a)."
+  examples:
+    - {number: "B8-03", params: {a: 1}, answer: "x + 1"}
+
+- id: an_ex_b804_global_01
+  topic: analysis.global
+  source: "Колода B, B8-04"
+  difficulty: B
+  var: x
+  params:
+    a: {int: [1, 4]}
+  statement: "y = x^3 - 3x^2 + {{a}}, \\quad x \\in [0, 2]"
+  task_text: "Найди наибольшее значение функции на [0, 2]"
+  checkpoints:
+    - type: value
+      prompt: "Введи наибольшее значение y на [0, 2]"
+      expected: "a"
+      hint: "y' = 3x(x − 2) ≤ 0 на [0, 2], поэтому максимум достигается в x = 0."
+  examples:
+    - {number: "B8-04", params: {a: 4}, answer: "4"}
+
+- id: an_ex_b805_inflect_01
+  topic: analysis.convex
+  source: "Колода B, B8-05"
+  difficulty: B
+  var: x
+  params:
+    a: {int: [1, 4]}
+  statement: "y = x^4 - 6 \\cdot {{a}}^2 x^2 + 5"
+  task_text: "Найди абсциссы точек перегиба функции"
+  checkpoints:
+    - type: points
+      prompt: "Введи точки перегиба через «;» (например: -1; 1)"
+      expected: "-{{a}}; {{a}}"
+      hint: "y'' = 12(x² − a²) меняет знак в точках x = ±a."
+  examples:
+    - {number: "B8-05", params: {a: 1}, answer: "-1; 1"}
+
+- id: an_ex_b806_extr_01
+  topic: analysis.extr
+  source: "Колода B, B8-06"
+  difficulty: B
+  var: x
+  params:
+    a: {int: [1, 4]}
+  statement: "y = x e^{-{{a}}x}"
+  task_text: "Найди наибольшее значение (локальный максимум) функции"
+  checkpoints:
+    - type: value
+      prompt: "Введи значение y_max"
+      expected: "1/(a*E)"
+      hint: "y' = (1 − ax)e^(−ax) = 0 при x = 1/a; подставь x = 1/a в y."
+  examples:
+    - {number: "B8-06", params: {a: 1}, answer: "1/E"}
+
+- id: an_ex_b1003_ineq_01
+  topic: analysis.ineq
+  source: "Колода B, B10-03"
+  difficulty: B
+  var: x
+  statement: "\\ln(1 + x) < x, \\quad x > 0"
+  task_text: "Докажи неравенство через вспомогательную функцию g(x) = x − ln(1 + x)"
+  checkpoints:
+    - type: choice
+      prompt: "Чему равна g'(x) и какой её знак при x > 0?"
+      options:
+        - "g'(x) = x/(1+x) > 0"
+        - "g'(x) = -x/(1+x) < 0"
+        - "g'(x) = 1/(1+x) > 0"
+        - "g'(x) = (x-1)/(1+x)"
+      correct: ["g'(x) = x/(1+x) > 0"]
+      hint: "g(0) = 0, g'(x) = 1 − 1/(1 + x) = x/(1 + x) > 0, поэтому g(x) > g(0) = 0."
+  examples:
+    - {number: "B10-03", params: {}, answer: "g'(x) = x/(1+x) > 0"}
+
+- id: an_ex_b1008_ineq_01
+  topic: analysis.ineq
+  source: "Колода B, B10-08"
+  difficulty: B
+  var: x
+  statement: "\\sin x < x, \\quad x > 0"
+  task_text: "Докажи неравенство через g(x) = x − sin x"
+  checkpoints:
+    - type: choice
+      prompt: "Какое свойство g'(x) доказывает строгое возрастание?"
+      options:
+        - "g'(x) = 1 - cos x ≥ 0"
+        - "g'(x) = 1 + cos x > 0"
+        - "g'(x) = cos x - 1 ≤ 0"
+        - "g'(x) = sin x > 0"
+      correct: ["g'(x) = 1 - cos x ≥ 0"]
+      hint: "g(0) = 0 и g'(x) = 1 − cos x ≥ 0 (равна 0 лишь в изолированных точках 2πk)."
+  examples:
+    - {number: "B10-08", params: {}, answer: "g'(x) = 1 - cos x ≥ 0"}
+
+- id: an_ex_b1012_ineq_01
+  topic: analysis.ineq
+  source: "Колода B, B10-12"
+  difficulty: B
+  var: x
+  statement: "e^x \\geq 1 + x, \\quad x \\geq 0"
+  task_text: "Докажи неравенство через g(x) = e^x − 1 − x"
+  checkpoints:
+    - type: choice
+      prompt: "Чему равна g'(x) при x ≥ 0?"
+      options:
+        - "g'(x) = e^x - 1 ≥ 0"
+        - "g'(x) = e^x + 1 > 0"
+        - "g'(x) = e^x - x > 0"
+        - "g'(x) = 1 - e^x ≤ 0"
+      correct: ["g'(x) = e^x - 1 ≥ 0"]
+      hint: "g(0) = 0 и g'(x) = e^x − 1 ≥ 0 при x ≥ 0, откуда g(x) ≥ 0."
+  examples:
+    - {number: "B10-12", params: {}, answer: "g'(x) = e^x - 1 ≥ 0"}
+
+- id: an_ex_c02_lagrange_01
+  topic: analysis.extr
+  source: "Колода C, C-02"
+  difficulty: C
+  var: x
+  statement: "f(x) = x \\ln x, \\quad x \\in [1, e]"
+  task_text: "Найди точку c из теоремы Лагранжа о среднем на [1, e]"
+  checkpoints:
+    - type: value
+      prompt: "Введи точное значение c"
+      expected: "exp(1/(E - 1))"
+      hint: "Реши уравнение f'(c) = (f(e) − f(1))/(e − 1): ln c + 1 = e/(e − 1)."
+  examples:
+    - {number: "C-02", params: {}, answer: "exp(1/(E - 1))"}
+
+- id: an_ex_c03_poly_extr_01
+  topic: analysis.extr
+  source: "Колода C, C-03"
+  difficulty: C
+  var: x
+  statement: "P(1) = 6\\ (\\max), \\quad P(3) = 2\\ (\\min)"
+  task_text: "Найди многочлен P(x) наименьшей степени с такими экстремумами"
+  checkpoints:
+    - type: expr
+      prompt: "Введи многочлен P(x)"
+      expected: "x**3 - 6*x**2 + 9*x + 2"
+      hint: "P'(x) = a(x − 1)(x − 3); проинтегрируй и найди a = 3 и C = 2 из условий P(1) = 6, P(3) = 2."
+  examples:
+    - {number: "C-03", params: {}, answer: "x**3 - 6*x**2 + 9*x + 2"}
+
+- id: an_ex_c05_lagrange_01
+  topic: analysis.extr
+  source: "Колода C, C-05"
+  difficulty: C
+  var: x
+  statement: "f(x) = e^x \\sin x, \\quad x \\in [0, \\pi]"
+  task_text: "Найди точку c из теоремы Лагранжа (Ролля) на [0, π]"
+  checkpoints:
+    - type: value
+      prompt: "Введи точное значение c"
+      expected: "3*pi/4"
+      hint: "f(0) = f(π) = 0, поэтому решаем f'(c) = e^c(sin c + cos c) = 0 на (0, π)."
+  examples:
+    - {number: "C-05", params: {}, answer: "3*pi/4"}
+
+- id: an_ex_c27_int_extr_01
+  topic: analysis.extr
+  source: "Колода C, C-27"
+  difficulty: C
+  var: x
+  statement: "F(x) = \\int_0^x (t^2 - 1) e^{-t}\\,dt"
+  task_text: "Найди точки экстремума функции F(x)"
+  checkpoints:
+    - type: points
+      prompt: "Введи точки экстремума через «;»"
+      expected: "-1; 1"
+      hint: "По теореме Барроу F'(x) = (x² − 1)e^(−x) меняет знак в x = −1 (min) и x = 1 (max)."
+  examples:
+    - {number: "C-27", params: {}, answer: "-1; 1"}
+
+- id: an_ex_c28_int_inflect_01
+  topic: analysis.convex
+  source: "Колода C, C-28"
+  difficulty: C
+  var: x
+  statement: "F(x) = \\int_0^x \\sin(t^2)\\,dt, \\quad x \\in [0, \\sqrt{2\\pi}]"
+  task_text: "Найди точки перегиба функции на [0, √(2π)]"
+  checkpoints:
+    - type: points
+      prompt: "Введи точки перегиба через «;»"
+      expected: "sqrt(pi/2); sqrt(3*pi/2)"
+      hint: "F'(x) = sin(x²), F''(x) = 2x·cos(x²) меняет знак при x² = π/2 и x² = 3π/2."
+  examples:
+    - {number: "C-28", params: {}, answer: "sqrt(pi/2); sqrt(3*pi/2)"}
+
+- id: an_ex_c29_int_crit_01
+  topic: analysis.extr
+  source: "Колода C, C-29"
+  difficulty: C
+  var: x
+  statement: "F(x) = \\int_x^{2x} \\frac{dt}{\\sqrt{1 + t^4}}"
+  task_text: "Найди критические точки функции F(x)"
+  checkpoints:
+    - type: points
+      prompt: "Введи критические точки через «;»"
+      expected: "-1/sqrt(2); 1/sqrt(2)"
+      hint: "F'(x) = 2/√(1 + 16x⁴) − 1/√(1 + x⁴) = 0 ⇒ 4(1 + x⁴) = 1 + 16x⁴ ⇒ x⁴ = 1/4."
+  examples:
+    - {number: "C-29", params: {}, answer: "-1/sqrt(2); 1/sqrt(2)"}
+
+- id: an_ex_kr25_08
+  topic: analysis.convex
+  source: "КР Вариант 25, задача 8"
+  difficulty: C
+  var: x
+  statement: "y = \\frac{x^3}{(x - 1)^2}"
+  task_text: "Найди точку локального минимума и абсциссу точки перегиба"
+  checkpoints:
+    - type: choice
+      prompt: "Выбери верную пару (точка минимума, точка перегиба)"
+      options:
+        - "min: x = 3, перегиб: x = 0"
+        - "min: x = 0, перегиб: x = 3"
+        - "min: x = 3, перегиба нет"
+        - "min: x = 1, перегиб: x = 0"
+      correct: ["min: x = 3, перегиб: x = 0"]
+      hint: "y' = x²(x − 3)/(x − 1)³ (минимум x = 3); y'' = 6x/(x − 1)⁴ (перегиб x = 0)."
+  examples:
+    - {number: "КР25-8", params: {}, answer: "min: x = 3, перегиб: x = 0"}
+
+- id: an_ex_kr25_10
+  topic: analysis.ineq
+  source: "КР Вариант 25, задача 10"
+  difficulty: C
+  var: x
+  statement: "\\frac{x}{1 + x} < \\ln(1 + x) < x - \\frac{x^2}{2(1 + x)}, \\quad x > 0"
+  task_text: "Докажи двойное неравенство дифференцированием разностей"
+  checkpoints:
+    - type: choice
+      prompt: "Чему равна производная g_2(x) = x - x²/(2(1+x)) - ln(1+x)?"
+      options:
+        - "x² / (2(1 + x)²) > 0"
+        - "x / (1 + x)² > 0"
+        - "-x² / (2(1 + x)²) < 0"
+        - "x² / (1 + x)² > 0"
+      correct: ["x² / (2(1 + x)²) > 0"]
+      hint: "g_2(0) = 0, а g_2'(x) = 1 − (2x + x²)/(2(1+x)²) − 1/(1+x) = x²/(2(1+x)²) > 0."
+  examples:
+    - {number: "КР25-10", params: {}, answer: "x² / (2(1 + x)²) > 0"}
+
+- id: an_ex_kr26_08
+  topic: analysis.convex
+  source: "КР Вариант 26, задача 8"
+  difficulty: C
+  var: x
+  statement: "y = x^2 e^{-x}"
+  task_text: "Найди абсциссы точек перегиба функции"
+  checkpoints:
+    - type: points
+      prompt: "Введи точки перегиба через «;»"
+      expected: "2 - sqrt(2); 2 + sqrt(2)"
+      hint: "y'' = (x² − 4x + 2)e^(−x) = 0 ⇒ x = 2 ± √2."
+  examples:
+    - {number: "КР26-8", params: {}, answer: "2 - sqrt(2); 2 + sqrt(2)"}

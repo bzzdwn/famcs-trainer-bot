@@ -1,0 +1,272 @@
+# Неопределённые интегралы из колод A, B6, C-10, КР25-6, КР26-6 (Волна 4)
+
+- id: int_ex_a06_atan_01
+  topic: indef_integral.basic
+  source: "Колода A, A-06"
+  difficulty: A
+  var: x
+  params:
+    a: {int: [2, 6]}
+  integrand: "1/(x**2 + a**2)"
+  statement: "\\int \\frac{dx}{x^2 + {{a}}^2}"
+  blitz_method: "почленно по таблице"
+  checkpoints:
+    - type: antiderivative
+      prompt: "Ответ (с +C)"
+      reference: "atan(x/a)/a"
+      hint: "Табличный интеграл ∫ dx/(x² + a²) = (1/a)·arctg(x/a) + C."
+  examples:
+    - {number: "A-06", params: {a: 2}, answer: "atan(x/2)/2"}
+
+- id: int_ex_a12_xex2_01
+  topic: indef_integral.subst
+  source: "Колода A, A-12"
+  difficulty: A
+  var: x
+  params:
+    a: {int: [1, 4]}
+  integrand: "x*exp(a*x**2)"
+  statement: "\\int x e^{{{a}}x^2}\\,dx"
+  blitz_method: "внесение под дифференциал"
+  checkpoints:
+    - type: antiderivative
+      prompt: "Ответ (с +C)"
+      reference: "exp(a*x**2)/(2*a)"
+      hint: "Внеси x под дифференциал: x dx = (1/(2a)) d(ax²)."
+  examples:
+    - {number: "A-12", params: {a: 1}, answer: "exp(x**2)/2"}
+
+- id: int_ex_a22_log_01
+  topic: indef_integral.subst
+  source: "Колода A, A-22"
+  difficulty: A
+  var: x
+  params:
+    a: {int: [1, 6]}
+  integrand: "2*x/(x**2 + a)"
+  statement: "\\int \\frac{2x}{x^2 + {{a}}}\\,dx"
+  blitz_method: "внесение под дифференциал"
+  checkpoints:
+    - type: antiderivative
+      prompt: "Ответ (с +C)"
+      reference: "log(x**2 + a)"
+      hint: "Числитель 2x — это производная знаменателя (x² + a)'."
+  examples:
+    - {number: "A-22", params: {a: 1}, answer: "log(x**2 + 1)"}
+
+- id: int_ex_a31_cos_lin_01
+  topic: indef_integral.basic
+  source: "Колода A, A-31"
+  difficulty: A
+  var: x
+  params:
+    a: {int: [2, 6]}
+    b: {int: [1, 5]}
+  integrand: "cos(a*x + b)"
+  statement: "\\int \\cos({{a}}x + {{b}})\\,dx"
+  blitz_method: "почленно по таблице"
+  checkpoints:
+    - type: antiderivative
+      prompt: "Ответ (с +C)"
+      reference: "sin(a*x + b)/a"
+      hint: "Линейная замена u = ax + b даёт множитель 1/a."
+  examples:
+    - {number: "A-31", params: {a: 2, b: 1}, answer: "sin(2*x + 1)/2"}
+
+- id: int_ex_b601_x2ln_01
+  topic: indef_integral.parts
+  source: "Колода B, B6-01"
+  difficulty: B
+  var: x
+  params:
+    a: {int: [1, 4]}
+  integrand: "a*x**2*log(x)"
+  statement: "\\int {{a}}x^2 \\ln x\\,dx"
+  blitz_method: "по частям"
+  checkpoints:
+    - type: antiderivative
+      prompt: "Ответ (с +C)"
+      reference: "a*(x**3*log(x)/3 - x**3/9)"
+      domain: [0.3, 3.0]
+      hint: "По частям: u = ln x, dv = ax² dx."
+  examples:
+    - {number: "B6-01", params: {a: 1}, answer: "x**3*log(x)/3 - x**3/9"}
+
+- id: int_ex_b602_rat_01
+  topic: indef_integral.rational
+  source: "Колода B, B6-02"
+  difficulty: B
+  var: x
+  params:
+    a: {int: [1, 4]}
+  integrand: "1/((x - a)*(x - a - 1))"
+  statement: "\\int \\frac{dx}{(x - {{a}})(x - {{a}} - 1)}"
+  blitz_method: "разложение на простые дроби"
+  checkpoints:
+    - type: antiderivative
+      prompt: "Ответ (с +C)"
+      reference: "log(Abs((x - a - 1)/(x - a)))"
+      domain: [6.0, 10.0]
+      hint: "Разложи на простые дроби: 1/(x − a − 1) − 1/(x − a)."
+  examples:
+    - {number: "B6-02", params: {a: 2}, answer: "log(Abs((x - 3)/(x - 2)))"}
+
+- id: int_ex_b603_excos_01
+  topic: indef_integral.parts
+  source: "Колода B, B6-03"
+  difficulty: B
+  var: x
+  params:
+    a: {int: [1, 4]}
+  integrand: "exp(a*x)*cos(a*x)"
+  statement: "\\int e^{{{a}}x}\\cos({{a}}x)\\,dx"
+  blitz_method: "циклическое интегрирование по частям"
+  checkpoints:
+    - type: antiderivative
+      prompt: "Ответ (с +C)"
+      reference: "exp(a*x)*(sin(a*x) + cos(a*x))/(2*a)"
+      hint: "Примени интегрирование по частям дважды — вернёшься к исходному интегралу."
+  examples:
+    - {number: "B6-03", params: {a: 1}, answer: "exp(x)*(sin(x) + cos(x))/2"}
+
+- id: int_ex_b604_xsqrt_01
+  topic: indef_integral.subst
+  source: "Колода B, B6-04"
+  difficulty: B
+  var: x
+  params:
+    a: {int: [1, 4]}
+  integrand: "x/sqrt(a**2 - x**2)"
+  statement: "\\int \\frac{x\\,dx}{\\sqrt{{{a}}^2 - x^2}}"
+  blitz_method: "внесение под дифференциал"
+  checkpoints:
+    - type: antiderivative
+      prompt: "Ответ (с +C)"
+      reference: "-sqrt(a**2 - x**2)"
+      domain: [-0.8, 0.8]
+      hint: "Внеси x под дифференциал: x dx = −(1/2) d(a² − x²)."
+  examples:
+    - {number: "B6-04", params: {a: 1}, answer: "-sqrt(1 - x**2)"}
+
+- id: int_ex_b605_atan_01
+  topic: indef_integral.parts
+  source: "Колода B, B6-05"
+  difficulty: B
+  var: x
+  params:
+    a: {int: [1, 4]}
+  integrand: "atan(a*x)"
+  statement: "\\int \\mathrm{arctg}({{a}}x)\\,dx"
+  blitz_method: "по частям"
+  checkpoints:
+    - type: antiderivative
+      prompt: "Ответ (с +C)"
+      reference: "x*atan(a*x) - log(1 + a**2*x**2)/(2*a)"
+      hint: "По частям: u = arctg(ax), dv = dx."
+  examples:
+    - {number: "B6-05", params: {a: 1}, answer: "x*atan(x) - log(1 + x**2)/2"}
+
+- id: int_ex_b606_xlnx_01
+  topic: indef_integral.subst
+  source: "Колода B, B6-06"
+  difficulty: B
+  var: x
+  params:
+    a: {int: [1, 5]}
+  integrand: "a/(x*log(x))"
+  statement: "\\int \\frac{{{a}}\\,dx}{x\\ln x}"
+  blitz_method: "внесение под дифференциал"
+  checkpoints:
+    - type: antiderivative
+      prompt: "Ответ (с +C)"
+      reference: "a*log(Abs(log(x)))"
+      domain: [1.5, 5.0]
+      hint: "Замена t = ln x (dt = dx/x)."
+  examples:
+    - {number: "B6-06", params: {a: 1}, answer: "log(Abs(log(x)))"}
+
+- id: int_ex_b607_xsin_01
+  topic: indef_integral.parts
+  source: "Колода B, B6-07"
+  difficulty: B
+  var: x
+  params:
+    a: {int: [2, 5]}
+  integrand: "x*sin(a*x)"
+  statement: "\\int x\\sin({{a}}x)\\,dx"
+  blitz_method: "по частям"
+  checkpoints:
+    - type: antiderivative
+      prompt: "Ответ (с +C)"
+      reference: "-x*cos(a*x)/a + sin(a*x)/a**2"
+      hint: "По частям: u = x, dv = sin(ax) dx."
+  examples:
+    - {number: "B6-07", params: {a: 3}, answer: "-x*cos(3*x)/3 + sin(3*x)/9"}
+
+- id: int_ex_b608_quad_01
+  topic: indef_integral.quadratic
+  source: "Колода B, B6-08"
+  difficulty: B
+  var: x
+  params:
+    a: {int: [2, 5]}
+  integrand: "1/((x + 2)**2 + a**2)"
+  statement: "\\int \\frac{dx}{(x + 2)^2 + {{a}}^2}"
+  blitz_method: "выделение полного квадрата"
+  checkpoints:
+    - type: antiderivative
+      prompt: "Ответ (с +C)"
+      reference: "atan((x + 2)/a)/a"
+      hint: "Выдели полный квадрат в знаменателе и примени табличный интеграл для arctg."
+  examples:
+    - {number: "B6-08", params: {a: 3}, answer: "atan((x + 2)/3)/3"}
+
+- id: int_ex_c10_exsqrt_01
+  topic: indef_integral.mixed
+  source: "Колода C, C-10"
+  difficulty: C
+  var: x
+  integrand: "1/sqrt(1 + exp(x))"
+  statement: "\\int \\frac{dx}{\\sqrt{1 + e^x}}"
+  blitz_method: "замена-корень t = ⁿ√(…)"
+  checkpoints:
+    - type: antiderivative
+      prompt: "Ответ (с +C)"
+      reference: "log(Abs((sqrt(1 + exp(x)) - 1)/(sqrt(1 + exp(x)) + 1)))"
+      domain: [-2.0, 2.0]
+      hint: "Замена t = √(1 + e^x): e^x = t² − 1, dx = 2t dt/(t² − 1)."
+  examples:
+    - {number: "C-10", params: {}, answer: "log(Abs((sqrt(1 + exp(x)) - 1)/(sqrt(1 + exp(x)) + 1)))"}
+
+- id: int_ex_kr25_06
+  topic: indef_integral.irrational
+  source: "КР Вариант 25, задача 6"
+  difficulty: C
+  var: x
+  integrand: "1/(sqrt(x) + x**Rational(1, 3))"
+  statement: "\\int \\frac{dx}{\\sqrt{x} + \\sqrt[3]{x}}"
+  blitz_method: "замена t = x^(1/НОК)"
+  checkpoints:
+    - type: antiderivative
+      prompt: "Ответ (с +C)"
+      reference: "2*sqrt(x) - 3*x**Rational(1, 3) + 6*x**Rational(1, 6) - 6*log(1 + x**Rational(1, 6))"
+      domain: [0.3, 4.0]
+      hint: "Замена x = t⁶ (НОК(2, 3) = 6): под интегралом 6t³/(t + 1) dt."
+  examples:
+    - {number: "КР25-6", params: {}, answer: "2*sqrt(x) - 3*x**(1/3) + 6*x**(1/6) - 6*log(1 + x**(1/6))"}
+
+- id: int_ex_kr26_06
+  topic: indef_integral.parts
+  source: "КР Вариант 26, задача 6"
+  difficulty: C
+  var: x
+  integrand: "x**2*atan(x)"
+  statement: "\\int x^2 \\mathrm{arctg}\\, x\\,dx"
+  blitz_method: "по частям"
+  checkpoints:
+    - type: antiderivative
+      prompt: "Ответ (с +C)"
+      reference: "x**3*atan(x)/3 - x**2/6 + log(1 + x**2)/6"
+      hint: "По частям: u = arctg x, dv = x² dx; затем раздели x³ на (x² + 1)."
+  examples:
+    - {number: "КР26-6", params: {}, answer: "x**3*atan(x)/3 - x**2/6 + log(1 + x**2)/6"}

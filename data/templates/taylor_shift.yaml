@@ -1,0 +1,67 @@
+# Разложения по формуле Тейлора со сдвигом x0 (Волна 3: B7-03/08/14, КР26-7)
+
+- id: tay_shift_log_01
+  topic: taylor.shift
+  source: "Колода B, B7-03"
+  difficulty: B
+  var: x
+  params:
+    a: {int: [1, 3]}
+  statement: "f(x) = \\ln x, \\quad x_0 = {{a}}"
+  task_text: "Разложи по степеням (x − {{a}}) до (x − {{a}})³ (без o(…))"
+  checkpoints:
+    - type: expr
+      prompt: "Введи многочлен Тейлора по (x − a) до 3-й степени"
+      expected: "log(a) + (x - a)/a - (x - a)**2/(2*a**2) + (x - a)**3/(3*a**3)"
+      hint: "Положи t = x − a и запиши ln(a + t) = ln a + ln(1 + t/a)."
+  examples:
+    - {number: "B7-03", params: {a: 1}, answer: "(x - 1) - (x - 1)**2/2 + (x - 1)**3/3"}
+
+- id: tay_shift_inv_01
+  topic: taylor.shift
+  source: "Колода B, B7-08"
+  difficulty: B
+  var: x
+  params:
+    a: {int: [2, 4]}
+  statement: "f(x) = \\frac{1}{x}, \\quad x_0 = {{a}}"
+  task_text: "Разложи по степеням (x − {{a}}) до (x − {{a}})³ (без o(…))"
+  checkpoints:
+    - type: expr
+      prompt: "Введи многочлен Тейлора по (x − a) до 3-й степени"
+      expected: "1/a - (x - a)/a**2 + (x - a)**2/a**3 - (x - a)**3/a**4"
+      hint: "Положи t = x − a: 1/(a + t) = (1/a)·1/(1 + t/a) — геометрическая прогрессия."
+  examples:
+    - {number: "B7-08", params: {a: 2}, answer: "1/2 - (x - 2)/4 + (x - 2)**2/8 - (x - 2)**3/16"}
+
+- id: tay_shift_exp_01
+  topic: taylor.shift
+  source: "Колода B, B7-14"
+  difficulty: B
+  var: x
+  params:
+    a: {int: [1, 3]}
+  statement: "f(x) = e^x, \\quad x_0 = {{a}}"
+  task_text: "Разложи по степеням (x − {{a}}) до (x − {{a}})³ (без o(…))"
+  checkpoints:
+    - type: expr
+      prompt: "Введи многочлен Тейлора по (x − a) до 3-й степени"
+      expected: "E**a*(1 + (x - a) + (x - a)**2/2 + (x - a)**3/6)"
+      hint: "Вынеси множитель: e^x = e^a · e^(x − a)."
+  examples:
+    - {number: "B7-14", params: {a: 1}, answer: "E*(1 + (x - 1) + (x - 1)**2/2 + (x - 1)**3/6)"}
+
+- id: tay_kr26_07
+  topic: taylor.shift
+  source: "КР Вариант 26, задача 7"
+  difficulty: C
+  var: x
+  statement: "f(x) = x\\ln(2 - x), \\quad x_0 = 1"
+  task_text: "Разложи по степеням (x − 1) до (x − 1)⁴ (без o(…))"
+  checkpoints:
+    - type: expr
+      prompt: "Введи многочлен Тейлора по (x − 1) до 4-й степени"
+      expected: "-(x - 1) - 3*(x - 1)**2/2 - 5*(x - 1)**3/6 - 7*(x - 1)**4/12"
+      hint: "Положи t = x − 1: f(x) = (1 + t)·ln(1 − t); разложи ln(1 − t) до t⁴ и перемножь."
+  examples:
+    - {number: "КР26-7", params: {}, answer: "-(x - 1) - 3*(x - 1)**2/2 - 5*(x - 1)**3/6 - 7*(x - 1)**4/12"}

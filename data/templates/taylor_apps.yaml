@@ -1,0 +1,137 @@
+# Приложения формулы Тейлора: пределы и приближённые вычисления (Волна 3: A-29, B7-07/13, B10-04/09/14, C-04/08)
+
+- id: tay_app_sqrt_diff_01
+  topic: taylor.apps
+  source: "Колода A, A-29"
+  difficulty: A
+  var: x
+  params:
+    a: {int: [2, 8]}
+  statement: "\\sqrt{1 + 0.0{{a}}}"
+  task_text: "Вычисли приближённо с помощью дифференциала (точность 0.005)"
+  checkpoints:
+    - type: value
+      prompt: "Введи приближённое значение (десятичной дробью)"
+      expected: "sqrt(1 + a/100)"
+      tol: 0.005
+      hint: "Используй √(1 + Δx) ≈ 1 + Δx/2."
+  examples:
+    - {number: "A-29", params: {a: 4}, answer: "1.02"}
+
+- id: tay_app_lim_sin_01
+  topic: taylor.apps
+  source: "Колода B, B7-07"
+  difficulty: B
+  var: x
+  params:
+    a: {int: [1, 3]}
+  statement: "\\lim_{x \\to 0} \\frac{\\sin({{a}}x) - {{a}}x + {{a}}^3 x^3 / 6}{x^5}"
+  task_text: "Вычисли предел с помощью формулы Тейлора"
+  checkpoints:
+    - type: value
+      prompt: "Введи значение предела"
+      expected: "a**5/120"
+      hint: "Разложи sin(ax) до x⁵: главный остающийся член равен (ax)⁵/5!."
+  examples:
+    - {number: "B7-07", params: {a: 1}, answer: "1/120"}
+
+- id: tay_app_lim_exp_01
+  topic: taylor.apps
+  source: "Колода B, B7-13"
+  difficulty: B
+  var: x
+  params:
+    a: {int: [1, 4]}
+  statement: "\\lim_{x \\to 0} \\frac{e^{{{a}}x} - 1 - {{a}}x - {{a}}^2 x^2 / 2}{x^3}"
+  task_text: "Вычисли предел с помощью формулы Тейлора"
+  checkpoints:
+    - type: value
+      prompt: "Введи значение предела"
+      expected: "a**3/6"
+      hint: "Разложи e^(ax) до x³: остаётся член (ax)³/3!."
+  examples:
+    - {number: "B7-13", params: {a: 1}, answer: "1/6"}
+
+- id: tay_app_approx_exp_01
+  topic: taylor.apps
+  source: "Колода B, B10-04"
+  difficulty: B
+  var: x
+  params:
+    a: {int: [1, 3]}
+  statement: "e^{0.{{a}}}"
+  task_text: "Приближённо вычисли по формуле Тейлора с точностью 0.001"
+  checkpoints:
+    - type: value
+      prompt: "Введи приближённое значение (точность 0.001)"
+      expected: "exp(a/10)"
+      tol: 0.001
+      hint: "Возьми 1 + x + x²/2 + x³/6 при x = 0.a."
+  examples:
+    - {number: "B10-04", params: {a: 2}, answer: "1.221"}
+
+- id: tay_app_approx_sin_01
+  topic: taylor.apps
+  source: "Колода B, B10-09"
+  difficulty: B
+  var: x
+  params:
+    a: {int: [1, 3]}
+  statement: "\\sin(0.{{a}})"
+  task_text: "Приближённо вычисли по формуле Тейлора с точностью 0.0001"
+  checkpoints:
+    - type: value
+      prompt: "Введи приближённое значение (точность 0.0001)"
+      expected: "sin(a/10)"
+      tol: 0.0001
+      hint: "Возьми x − x³/6 при x = 0.a."
+  examples:
+    - {number: "B10-09", params: {a: 1}, answer: "0.0998"}
+
+- id: tay_app_approx_log_01
+  topic: taylor.apps
+  source: "Колода B, B10-14"
+  difficulty: B
+  var: x
+  params:
+    a: {int: [1, 3]}
+  statement: "\\ln(1.{{a}})"
+  task_text: "Приближённо вычисли по формуле Тейлора с точностью 0.001"
+  checkpoints:
+    - type: value
+      prompt: "Введи приближённое значение (точность 0.001)"
+      expected: "log(1 + a/10)"
+      tol: 0.001
+      hint: "Возьми x − x²/2 + x³/3 при x = 0.a."
+  examples:
+    - {number: "B10-14", params: {a: 1}, answer: "0.0953"}
+
+- id: tay_app_c04_lim_01
+  topic: taylor.apps
+  source: "Колода C, C-04"
+  difficulty: C
+  var: x
+  statement: "\\lim_{x \\to 0} \\frac{\\cos(x\\sqrt{2}) - \\frac{1}{x^2 + 1}}{\\ln(1 - 3x^4)}"
+  task_text: "Вычисли предел с помощью формулы Тейлора"
+  checkpoints:
+    - type: value
+      prompt: "Введи значение предела"
+      expected: "5/18"
+      hint: "Разложи числитель до x⁴: cos(x√2) = 1 − x² + x⁴/6, 1/(1+x²) = 1 − x² + x⁴; знаменатель ~ −3x⁴."
+  examples:
+    - {number: "C-04", params: {}, answer: "5/18"}
+
+- id: tay_app_c08_inv_01
+  topic: taylor.apps
+  source: "Колода C, C-08"
+  difficulty: C
+  var: y
+  statement: "y = x e^x, \\quad x(y) = c_1 y + c_2 y^2 + c_3 y^3 + o(y^3)"
+  task_text: "Найди сумму коэффициентов c_1 + c_2 + c_3"
+  checkpoints:
+    - type: value
+      prompt: "Введи число c_1 + c_2 + c_3"
+      expected: "3/2"
+      hint: "Подставь x = c₁y + c₂y² + c₃y³ в x(1 + x + x²/2) = y и приравняй коэффициенты: c₁=1, c₂=−1, c₃=3/2."
+  examples:
+    - {number: "C-08", params: {}, answer: "3/2"}

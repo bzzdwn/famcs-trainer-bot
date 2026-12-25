@@ -1,0 +1,61 @@
+# Комбинированные пределы → графики функций (Волна 5: C-11, C-18, C-19)
+
+- id: flim_c11_graph_01
+  topic: limits.func
+  source: "Колода C, C-11"
+  difficulty: C
+  var: x
+  statement: "f(x) = \\lim_{n \\to \\infty} \\sqrt[n]{1 + x^n + \\left(\\frac{x^2}{2}\\right)^n}, \\quad x \\geq 0"
+  task_text: "Найди явный вид предельной функции f(x) при x ≥ 0"
+  checkpoints:
+    - type: choice
+      prompt: "Выбери верное описание f(x)"
+      options:
+        - "1 [0,1); x [1,2); x²/2 [2,+∞)"
+        - "1 [0,1); x²/2 [1,+∞)"
+        - "x [0,2); x²/2 [2,+∞)"
+        - "1 + x + x²/2 при всех x ≥ 0"
+      correct: ["1 [0,1); x [1,2); x²/2 [2,+∞)"]
+      hint: "Предел равен max(1, x, x²/2) — сравни три слагаемых на [0, 1), [1, 2), [2, +∞)."
+  examples:
+    - {number: "C-11", params: {}, answer: "1 [0,1); x [1,2); x²/2 [2,+∞)"}
+
+- id: flim_c18_relu_01
+  topic: limits.func
+  source: "Колода C, C-18"
+  difficulty: C
+  var: x
+  statement: "f(x) = \\lim_{n \\to \\infty} \\frac{1}{n} \\ln\\left(1 + e^{nx}\\right)"
+  task_text: "Найди предельную функцию f(x)"
+  checkpoints:
+    - type: choice
+      prompt: "Какой функции равен предел?"
+      options:
+        - "f(x) = max(0, x)"
+        - "f(x) = |x|"
+        - "f(x) = x"
+        - "f(x) = e^x"
+      correct: ["f(x) = max(0, x)"]
+      hint: "При x ≤ 0 будет ln(1 + e^(nx))/n → 0; при x > 0 вынеси e^(nx) за скобку под логарифмом."
+  examples:
+    - {number: "C-18", params: {}, answer: "f(x) = max(0, x)"}
+
+- id: flim_c19_graph_01
+  topic: limits.func
+  source: "Колода C, C-19"
+  difficulty: C
+  var: x
+  statement: "f(x) = \\lim_{n \\to \\infty} \\frac{x^2 + x^{2n}}{1 + x^{2n}}"
+  task_text: "Найди явный вид предельной функции f(x)"
+  checkpoints:
+    - type: choice
+      prompt: "Выбери верное описание f(x)"
+      options:
+        - "x² при |x| < 1; 1 при |x| ≥ 1"
+        - "x² при |x| ≤ 1; 0 при |x| > 1"
+        - "1 при |x| < 1; x² при |x| ≥ 1"
+        - "x² при |x| < 1; 1/2 при |x|=1"
+      correct: ["x² при |x| < 1; 1 при |x| ≥ 1"]
+      hint: "При |x| < 1 имеем x^(2n) → 0; при |x| > 1 раздели на x^(2n); при |x| = 1 подставь 1."
+  examples:
+    - {number: "C-19", params: {}, answer: "x² при |x| < 1; 1 при |x| ≥ 1"}

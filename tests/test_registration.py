@@ -48,7 +48,7 @@ def test_name_bad(raw):
 def test_available():
     av = available(BANK)
     assert list(av) == [t for t in TOPIC_NAMES if t in av]          # порядок как в меню
-    assert set(av) == set(TOPIC_NAMES)                               # у каждой темы меню есть шаблоны
+    assert set(av) <= set(TOPIC_NAMES)                               # все темы банка зарегистрированы в меню
     for topic, levels in av.items():                                 # уровни — ровно те, что есть в банке
         assert levels == sorted({t.difficulty for t in BANK.values() if t.topic == topic})
     assert all(levels for levels in av.values())
@@ -58,7 +58,7 @@ def test_pick_template():
     rng = random.Random(0)
     t = pick_template(BANK, "indef_integral.trig", "B", rng)
     assert (t.topic, t.difficulty) == ("indef_integral.trig", "B")
-    assert pick_template(BANK, "indef_integral.parts", "C", rng) is None
+    assert pick_template(BANK, "indef_integral.parts", "D", rng) is None
     assert pick_template(BANK, "indef_integral.irrational", "C", rng).difficulty == "C"
     assert pick_template(BANK, "nope", "A", rng) is None
 

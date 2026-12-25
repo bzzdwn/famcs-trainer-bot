@@ -24,7 +24,7 @@ def test_reload_ok_in_place(tdir):
     extra.write_text(yaml.safe_dump([{**copy.deepcopy(VALID), "id": "toy_extra"}], allow_unicode=True), encoding="utf-8")
     bank = load_templates(tdir)
     same_obj, n = bank, len(bank)
-    removed = {tid for tid, t in bank.items() if t.file.endswith("extra.yaml")}
+    removed = {tid for tid, t in bank.items() if Path(t.file).name == "extra.yaml"}
     assert removed == {"toy_extra"}
     extra.unlink()                                         # убрали файл с шаблонами
     ok, msg = reload_bank(bank, tdir)

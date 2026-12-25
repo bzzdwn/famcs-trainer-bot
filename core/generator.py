@@ -5,9 +5,9 @@ from dataclasses import dataclass
 
 import sympy as sp
 
-from core.checker import Cmp, numeric_compare
+from core.checker import OK, Cmp, check_expr, check_value, numeric_compare
 from core.latex import integral_latex, polish
-from core.parser import parse_trusted
+from core.parser import parse_trusted, parse_vars
 from core.templates import DEFAULT_DOMAIN, Template
 
 MAX_TRIES = 100
@@ -39,6 +39,7 @@ class CheckpointInstance:
     extra_hints: tuple = ()            # предел: следующие уровни подсказки после hint, каждый — (текст, LaTeX)
     dead: tuple[str, ...] = ()         # reduce: верно, но неопределённость не исчезнет
     traps: dict[str, str] | None = None   # value: типичное неверное значение → диагноз
+    tol: float | None = None           # value: абсолютный допуск для приближённых вычислений
     direct_only: bool = False          # только в «Сразу ответ» (исследование функции: по шагам — кнопки)
     context: str | None = None         # LaTeX над вариантами с подписью (f′(x) = … / f(x) = …); None — по предыдущему шагу
 
@@ -62,12 +63,13 @@ def _ev(src: str, params: dict[str, int], var: str | None = None, real: bool = F
     """Формула шаблона с подставленными числами. Функции sympy (cancel, expand) вычисляются уже на числах.
     Integral(…) берётся тоже на числах (doit), а ln u в результате заменяется на ln|u|."""
     loc = {k: sp.Integer(v) for k, v in params.items()}
-    if var:
-        loc[var] = sp.Symbol(var, real=True) if real else sp.Symbol(var)
+    vnames = parse_vars(var) if var else ()
+    for v in vnames:
+        loc[v] = sp.Symbol(v, real=True) if real else sp.Symbol(v)
     e = sp.sympify(src, locals=loc)
     if isinstance(e, sp.Basic) and e.has(sp.Integral):
         # интегрируем при вещественном x: иначе ln|eˣ| → re(x); потом возвращаем исходный символ
-        swap = {loc[var]: sp.Symbol(var, real=True)} if var and not real else {}
+        swap = {loc[v]: sp.Symbol(v, real=True) for v in vnames} if vnames and not real else {}
         e = e.xreplace(swap).doit().replace(
             lambda z: isinstance(z, sp.log) and not isinstance(z.args[0], sp.Abs),
             lambda z: sp.log(sp.Abs(z.args[0])))
@@ -128,6 +130,20 @@ def self_check(tpl: Template, params: dict[str, int]) -> None:
         from core.analysis_build import self_check_analysis
         self_check_analysis(tpl, params)
         return
+    if not tpl.integrand:
+        for i, cp in enumerate(tpl.checkpoints):
+            dom = _domain(cp.domain, params)
+            if not dom[0] < dom[1]:
+                raise GenerationError(f"{tpl.id} {params}: пустой domain {dom}")
+            if cp.type == "value":
+                _ev(cp.expected, params)
+            elif cp.type == "expr":
+                v = cp.var or tpl.var
+                e = _ev(cp.expected, params, v, real=True)
+                if cp.same_as:
+                    target = _ev(cp.same_as, params, v, real=True)
+                    _expect_equal(e, target, v, dom, tpl, params, f"точка {i}: expected ≠ same_as")
+        return
     x = tpl.var
     xs = sp.Symbol(x, real=True)
     f = _ev(tpl.integrand, params, x, real=True)
@@ -164,6 +180,26 @@ def check_example(tpl: Template, ex) -> None:
     if tpl.analysis:
         from core.analysis_build import check_analysis_example
         check_analysis_example(tpl, ex)
+        return
+    if not tpl.integrand:
+        inst = build(tpl, ex.params)
+        cp = inst.checkpoints[-1]
+        if cp.type == "choice":
+            if ex.answer not in cp.correct:
+                raise GenerationError(f"{tpl.id} № {ex.number}: ответ книги «{ex.answer}» не в correct {cp.correct}")
+        elif cp.type == "value":
+            v = check_value(ex.answer, cp.expected, tol=cp.tol)
+            if v.status != OK:
+                raise GenerationError(f"{tpl.id} № {ex.number}: ответ книги «{ex.answer}» ≠ «{cp.expected}» ({v.status})")
+        elif cp.type == "expr":
+            v = check_expr(ex.answer, cp.expected, var=cp.var, domain=cp.domain)
+            if v.status != OK:
+                raise GenerationError(f"{tpl.id} № {ex.number}: ответ книги «{ex.answer}» ≠ «{cp.expected}» ({v.status})")
+        elif cp.type in ("points", "intervals"):
+            from core.checker import _CHECKS
+            v = _CHECKS[cp.type](ex.answer, cp.expected, cp.var, cp.domain)
+            if v.status != OK:
+                raise GenerationError(f"{tpl.id} № {ex.number}: ответ книги «{ex.answer}» ≠ «{cp.expected}» ({v.status})")
         return
     x = tpl.var
     xs = sp.Symbol(x, real=True)
@@ -208,26 +244,51 @@ def build(tpl: Template, params: dict[str, int]) -> Instance:
         from core.analysis_build import build_analysis
         return build_analysis(tpl, params)
     x = tpl.var
-    f = _ev(tpl.integrand, params, x)
+    f = _ev(tpl.integrand, params, x) if tpl.integrand else None
+    is_generic = not tpl.integrand
     cps = []
     for cp in tpl.checkpoints:
         var = cp.var or x
         dom = _domain(cp.domain, params)
-        expected = str(_ev(cp.expected, params, var)) if cp.expected else None
+        if cp.type == "value":
+            expected = str(_ev(cp.expected, params))
+        elif cp.type in ("points", "intervals"):
+            expected = _fill(cp.expected, params)
+        else:
+            expected = str(_ev(cp.expected, params, var)) if cp.expected else None
         distractors = ()
-        if cp.type in ("expr", "transformed_integrand"):
+        need_distractors = cp.type == "transformed_integrand" or (
+            cp.type == "expr" and not cp.input_only and not (is_generic and len(tpl.checkpoints) == 1)
+        )
+        if need_distractors:
             manual = tuple(str(_ev(d, params, var)) for d in cp.distractors)
             try:
                 distractors = make_distractors(expected, var, dom, manual)
             except GenerationError as exc:
                 raise GenerationError(f"{tpl.id} {params}: {exc}") from None
+        traps = {str(_ev(k, params)): v for k, v in cp.traps.items()} if cp.traps else None
         cps.append(CheckpointInstance(
             type=cp.type, prompt=cp.prompt, hint=cp.hint, var=var, domain=dom,
             options=cp.options, correct=cp.correct, expected=expected,
             reference=str(_ev(cp.reference, params, x)) if cp.reference else None,
             distractors=distractors, skippable=cp.skippable,
             substitution=str(_ev(cp.substitution, params, x)) if cp.substitution else None,
+            traps=traps, tol=cp.tol,
         ))
+    if is_generic:
+        has_final = any(
+            c.type in ("antiderivative", "value", "points", "intervals")
+            or (c.type == "expr" and (c.input_only or len(tpl.checkpoints) == 1))
+            for c in tpl.checkpoints
+        )
+        steps = tpl.steps if tpl.steps is not None else (len(tpl.checkpoints) > 1 or not has_final)
+        direct = tpl.direct if tpl.direct is not None else has_final
+        return Instance(
+            template_id=tpl.id, params=dict(params), integrand="",
+            statement_latex=polish(_fill(tpl.statement, params)),
+            checkpoints=tuple(cps), steps=steps,
+            task_text=_fill(tpl.task_text, params) if tpl.task_text else None, direct=direct,
+        )
     return Instance(
         template_id=tpl.id, params=dict(params), integrand=str(f),
         statement_latex=polish(_fill(tpl.statement, params)) if tpl.statement else integral_latex(f, x),

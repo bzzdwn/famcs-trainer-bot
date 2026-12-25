@@ -1,0 +1,196 @@
+# Непрерывность, классификация разрывов, равномерная непрерывность (Волна 1: A, B3, B10, C-20, КР25-3)
+
+- id: cont_sinx_over_x_01
+  topic: limits.continuity
+  source: "Колода A, A-07"
+  difficulty: A
+  var: x
+  params:
+    a: {int: [1, 5]}
+  statement: "f(x) = \\frac{\\sin({{a}}x)}{x}\\ (x \\neq 0),\\quad f(0) = {{a}}"
+  task_text: "Непрерывна ли функция в точке x = 0?"
+  checkpoints:
+    - type: choice
+      prompt: "Выбери верный ответ для x = 0"
+      options: ["Да, непрерывна", "Устранимый разрыв", "Разрыв 1-го рода", "Разрыв 2-го рода"]
+      correct: ["Да, непрерывна"]
+      hint: "Вычисли предел sin(ax)/x при x → 0 и сравни с f(0)."
+  examples:
+    - {number: "A-07", params: {a: 1}, answer: "Да, непрерывна"}
+
+- id: cont_piecewise_impossible_01
+  topic: limits.continuity
+  source: "Колода A, A-26"
+  difficulty: A
+  var: x
+  params:
+    c: {int: [2, 5]}
+  statement: "f(x) = ax + {{c}}\\ (x \\leq 0),\\quad f(x) = \\cos x\\ (x > 0)"
+  task_text: "При каком a функция непрерывна в точке x = 0?"
+  checkpoints:
+    - type: choice
+      prompt: "Выбери верный ответ"
+      options: ["Ни при каком a", "a = 0", "a = 1", "При любом a"]
+      correct: ["Ни при каком a"]
+      hint: "Сравни предел слева f(0−) = c с пределом справа f(0+) = cos(0) = 1."
+  examples:
+    - {number: "A-26", params: {c: 2}, answer: "Ни при каком a"}
+
+- id: cont_exp_inv_01
+  topic: limits.continuity
+  source: "Колода B, B3-03"
+  difficulty: B
+  var: x
+  params:
+    a: {int: [1, 4]}
+  statement: "f(x) = \\frac{1}{1 - e^{{{a}}/x}}"
+  task_text: "Классифицируй точку разрыва x = 0"
+  checkpoints:
+    - type: choice
+      prompt: "Какой тип разрыва в x = 0?"
+      options: ["Устранимый разрыв", "Разрыв 1-го рода", "Разрыв 2-го рода", "Непрерывна"]
+      correct: ["Разрыв 1-го рода"]
+      hint: "Найди односторонние пределы: при x → 0− будет 1, при x → 0+ будет 0."
+  examples:
+    - {number: "B3-03", params: {a: 1}, answer: "Разрыв 1-го рода"}
+
+- id: cont_sin_abs_01
+  topic: limits.continuity
+  source: "Колода B, B3-05"
+  difficulty: B
+  var: x
+  params:
+    a: {int: [1, 5]}
+  statement: "f(x) = \\frac{\\sin({{a}}x)}{|x|}\\ (x \\neq 0),\\quad f(0) = {{a}}"
+  task_text: "Исследуй на непрерывность в точке x = 0"
+  checkpoints:
+    - type: choice
+      prompt: "Что происходит в точке x = 0?"
+      options: ["Непрерывна", "Устранимый разрыв", "Разрыв 1-го рода", "Разрыв 2-го рода"]
+      correct: ["Разрыв 1-го рода"]
+      hint: "Раскрой модуль: слева |x| = −x (предел −a), справа |x| = x (предел +a)."
+  examples:
+    - {number: "B3-05", params: {a: 2}, answer: "Разрыв 1-го рода"}
+
+- id: cont_param_exp_01
+  topic: limits.continuity
+  source: "Колода B, B3-06"
+  difficulty: B
+  var: x
+  params:
+    c: {int: [2, 7]}
+  statement: "f(x) = \\frac{e^{ax} - 1}{x}\\ (x < 0),\\quad f(x) = 3x + {{c}}\\ (x \\geq 0)"
+  task_text: "При каком a функция непрерывна в точке x = 0?"
+  checkpoints:
+    - type: value
+      prompt: "Введи значение параметра a"
+      expected: "c"
+      hint: "Приравняй предел слева lim (e^(ax)−1)/x = a к значению f(0)."
+  examples:
+    - {number: "B3-06", params: {c: 2}, answer: "2"}
+
+- id: cont_removable_rat_01
+  topic: limits.continuity
+  source: "Колода B, B3-07"
+  difficulty: B
+  var: x
+  statement: "f(x) = \\frac{x^2 - 4}{x^2 - 3x + 2}"
+  task_text: "Классифицируй разрыв в x = 2 и найди предел"
+  checkpoints:
+    - type: choice
+      prompt: "Какой тип разрыва в x = 2?"
+      options: ["Устранимый разрыв", "Разрыв 1-го рода", "Разрыв 2-го рода", "Непрерывна"]
+      correct: ["Устранимый разрыв"]
+      hint: "Разложи числитель и знаменатель на множители и сократи на (x − 2)."
+    - type: value
+      prompt: "Чему равен предел f(x) при x → 2?"
+      expected: "4"
+      hint: "После сокращения остаётся (x + 2)/(x − 1); подставь x = 2."
+  examples:
+    - {number: "B3-07", params: {}, answer: "4"}
+
+- id: cont_atan_inv_01
+  topic: limits.continuity
+  source: "Колода B, B3-10"
+  difficulty: B
+  var: x
+  params:
+    a: {int: [1, 5]}
+  statement: "f(x) = \\mathrm{arctg}\\frac{{{a}}}{x}"
+  task_text: "Определи тип разрыва в точке x = 0"
+  checkpoints:
+    - type: choice
+      prompt: "Какой тип разрыва в x = 0?"
+      options: ["Устранимый разрыв", "Разрыв 1-го рода", "Разрыв 2-го рода", "Непрерывна"]
+      correct: ["Разрыв 1-го рода"]
+      hint: "Предел слева равен −π/2, предел справа равен +π/2 — оба конечны, но не равны."
+  examples:
+    - {number: "B3-10", params: {a: 1}, answer: "Разрыв 1-го рода"}
+
+- id: cont_unif_compact_01
+  topic: limits.continuity
+  source: "Колода B, B10-07"
+  difficulty: B
+  var: x
+  params:
+    a: {int: [2, 4]}
+  statement: "f(x) = x^{{{a}}}, \\quad x \\in [0, 1]"
+  task_text: "Равномерно непрерывна ли функция на [0, 1]?"
+  checkpoints:
+    - type: choice
+      prompt: "Выбери верный ответ"
+      options: ["Да, по теореме Кантора", "Нет, производная растёт", "Нет, только непрерывна", "Только при чётной степени"]
+      correct: ["Да, по теореме Кантора"]
+      hint: "Непрерывная на отрезке (компакте) функция равномерно непрерывна."
+  examples:
+    - {number: "B10-07", params: {a: 2}, answer: "Да, по теореме Кантора"}
+
+- id: cont_unif_inv_01
+  topic: limits.continuity
+  source: "Колода B, B10-13"
+  difficulty: B
+  var: x
+  params:
+    a: {int: [1, 5]}
+  statement: "f(x) = \\frac{{{a}}}{x}, \\quad x \\in (0, 1)"
+  task_text: "Равномерно непрерывна ли функция на (0, 1)?"
+  checkpoints:
+    - type: choice
+      prompt: "Выбери верный ответ"
+      options: ["Да, по теореме Кантора", "Нет, не ограничена у 0", "Да, так как непрерывна", "Нет, разрывна на (0, 1)"]
+      correct: ["Нет, не ограничена у 0"]
+      hint: "Равномерно непрерывная на ограниченном интервале функция обязана быть ограниченной."
+  examples:
+    - {number: "B10-13", params: {a: 1}, answer: "Нет, не ограничена у 0"}
+
+- id: cont_c20_lim_01
+  topic: limits.continuity
+  source: "Колода C, C-20"
+  difficulty: C
+  var: x
+  statement: "f(x) = \\lim_{n \\to \\infty} \\frac{x}{1 + x^{2n}}"
+  task_text: "Найди точки разрыва предельной функции"
+  checkpoints:
+    - type: choice
+      prompt: "Какие точки разрыва у f(x)?"
+      options: ["x = ±1, разрыв 1-го рода", "x = ±1, устранимый разрыв", "x = 0, разрыв 1-го рода", "Разрывов нет"]
+      correct: ["x = ±1, разрыв 1-го рода"]
+      hint: "При |x| < 1 предел равен x, при |x| > 1 — нулю, в x = ±1 — ±1/2."
+  examples:
+    - {number: "C-20", params: {}, answer: "x = ±1, разрыв 1-го рода"}
+
+- id: cont_kr25_03
+  topic: limits.continuity
+  source: "КР Вариант 25, задача 3"
+  difficulty: C
+  var: x
+  statement: "f(x) = \\frac{\\ln(1+2x)}{\\sin x}\\ (x<0),\\ 2\\ (x=0),\\ 2\\cos x + x\\sin\\frac{1}{x}\\ (x>0)"
+  task_text: "Исследуй в точке x = 0"
+  checkpoints:
+    - type: choice
+      prompt: "Непрерывность и дифференцируемость в x = 0?"
+      options: ["Непрерывна, не дифф.", "Непрерывна и дифф.", "Разрыв 1-го рода", "Разрыв 2-го рода"]
+      correct: ["Непрерывна, не дифф."]
+      hint: "Оба односторонних предела равны 2 = f(0), но (f(x)−2)/x справа содержит sin(1/x)."
+  examples:
+    - {number: "КР25-3", params: {}, answer: "Непрерывна, не дифф."}

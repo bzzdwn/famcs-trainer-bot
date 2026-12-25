@@ -156,11 +156,22 @@ def normalize(raw: str) -> str:
     return re.sub(r" +", " ", s).strip()
 
 
-def _unknown_name_error(name: str, var: str) -> ParseError:
+def parse_vars(var: str | tuple[str, ...] | list[str]) -> tuple[str, ...]:
+    """'x' → ('x',), 'x,y' / ('x', 'y') → ('x', 'y')."""
+    if isinstance(var, str):
+        return tuple(v.strip() for v in var.split(",") if v.strip())
+    return tuple(v.strip() for v in var if v.strip())
+
+
+def _vars_hint(vnames: tuple[str, ...]) -> str:
+    return f"Переменная здесь — {vnames[0]}" if len(vnames) == 1 else f"Переменные здесь — {', '.join(vnames)}"
+
+
+def _unknown_name_error(name: str, vnames: tuple[str, ...]) -> ParseError:
     for f in _STUDENT_FUNCS:
         if name.startswith(f) and len(name) > len(f):
             return ParseError(f"Не понял «{name}». Отдели аргумент: {f}({name[len(f):]}) или {f} {name[len(f):]}")
-    return ParseError(f"Неизвестное имя «{name}». Переменная здесь — {var}")
+    return ParseError(f"Неизвестное имя «{name}». {_vars_hint(vnames)}")
 
 
 MAX_EXPONENT = 1000           # x^1001 и больше — не ответ, а способ повесить бота (9^9^9)
@@ -217,8 +228,8 @@ def _magnitude(node: ast.AST) -> float | None:
     return None
 
 
-def parse_answer(raw: str, var: str = "x") -> sp.Expr:
-    """Студенческий ввод → sympy.Expr. Разрешены только переменная var,
+def parse_answer(raw: str, var: str | tuple[str, ...] = "x") -> sp.Expr:
+    """Студенческий ввод → sympy.Expr. Разрешены только переменные из var ('x' или 'x,y'),
     функции и константы из белого списка. Иначе ParseError."""
     if len(raw) > MAX_LEN:
         raise ParseError(f"Слишком длинный ввод (больше {MAX_LEN} символов)")
@@ -228,15 +239,16 @@ def parse_answer(raw: str, var: str = "x") -> sp.Expr:
                                                    .replace("√", "").replace(",", "")):
         raise ParseError("Недопустимые символы. Можно: буквы, цифры, + - * / ^ ( ) | √")
 
+    vnames = parse_vars(var)
     s = normalize(raw)
     if _BAD_DOT_RE.search(s):
         raise ParseError("Точка допустима только в десятичных числах (2.5)")
-    allowed = set(FUNCS) | set(CONSTS) | {var}
+    allowed = set(FUNCS) | set(CONSTS) | set(vnames)
     for name in _NAME_RE.findall(s):
         if name not in allowed:
-            raise _unknown_name_error(name, var)
+            raise _unknown_name_error(name, vnames)
 
-    local = {**FUNCS, **CONSTS, var: sp.Symbol(var)}
+    local = {**FUNCS, **CONSTS, **{v: sp.Symbol(v) for v in vnames}}
     try:
         code = stringify_expr(s, local, dict(_GLOBALS), _TRANSFORMS)
         _magnitude(ast.parse(code.strip(), mode="eval"))      # до вычисления: 9^9^9 повесил бы процесс
@@ -252,8 +264,8 @@ def parse_answer(raw: str, var: str = "x") -> sp.Expr:
         raise ParseError("Ожидалось выражение")
     if expr.has(sp.zoo, sp.nan):
         raise ParseError("Выражение не определено (деление на ноль?)")
-    if any(sym.name != var for sym in expr.free_symbols):
-        raise ParseError(f"Переменная здесь — {var}")
+    if any(sym.name not in vnames for sym in expr.free_symbols):
+        raise ParseError(_vars_hint(vnames))
     return expr
 
 
@@ -265,6 +277,7 @@ def parse_value(raw: str, var: str = "x") -> sp.Expr:
     return v
 
 
-def parse_trusted(src: str, var: str = "x") -> sp.Expr:
+def parse_trusted(src: str, var: str | tuple[str, ...] = "x") -> sp.Expr:
     """Эталон из шаблона (доверенная строка в синтаксисе sympy) → sympy.Expr."""
-    return sp.sympify(src, locals={var: sp.Symbol(var)})
+    vnames = parse_vars(var)
+    return sp.sympify(src, locals={v: sp.Symbol(v) for v in vnames})

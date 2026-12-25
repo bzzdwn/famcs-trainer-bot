@@ -1,0 +1,330 @@
+# Высшие производные и формула Лейбница (Волна 2: A, B5, C-13, КР25-5, КР26-5)
+
+- id: diff_h_log_d2_01
+  topic: diff.higher
+  source: "Колода A, A-05"
+  difficulty: A
+  var: x
+  params:
+    a: {int: [1, 5]}
+  statement: "y = \\ln(1 + {{a}}x)"
+  task_text: "Найди вторую производную y''"
+  checkpoints:
+    - type: expr
+      prompt: "Введи y''(x)"
+      expected: "-a**2/(1 + a*x)**2"
+      domain: [0.1, 3.0]
+      hint: "Сначала y' = a/(1 + ax), затем продифференцируй ещё раз."
+  examples:
+    - {number: "A-05", params: {a: 1}, answer: "-1/(1 + x)**2"}
+
+- id: diff_h_sin_d10_01
+  topic: diff.higher
+  source: "Колода A, A-17"
+  difficulty: A
+  var: x
+  params:
+    a: {int: [1, 2]}
+  statement: "y = \\sin({{a}}x)"
+  task_text: "Найди производную 10-го порядка y^(10)"
+  checkpoints:
+    - type: expr
+      prompt: "Введи y^(10)(x)"
+      expected: "-a**10*sin(a*x)"
+      hint: "Используй (sin(ax))^(n) = a^n·sin(ax + πn/2); при n = 10 сдвиг равен 5π."
+  examples:
+    - {number: "A-17", params: {a: 1}, answer: "-sin(x)"}
+
+- id: diff_h_exp_d3_01
+  topic: diff.higher
+  source: "Колода A, A-27"
+  difficulty: A
+  var: x
+  params:
+    a: {int: [1, 4]}
+  statement: "y = e^{-{{a}}x}"
+  task_text: "Найди y'''(0)"
+  checkpoints:
+    - type: value
+      prompt: "Введи число y'''(0)"
+      expected: "-a**3"
+      hint: "Каждое дифференцирование выносит множитель (−a)."
+  examples:
+    - {number: "A-27", params: {a: 1}, answer: "-1"}
+
+- id: diff_h_b501_01
+  topic: diff.higher
+  source: "Колода B, B5-01"
+  difficulty: B
+  var: x
+  statement: "f(x) = x e^{-x}"
+  task_text: "Найди производную n-го порядка f^(n)(x)"
+  checkpoints:
+    - type: choice
+      prompt: "Выбери верную формулу f^(n)(x)"
+      options:
+        - "(-1)^n (x - n) e^(-x)"
+        - "(-1)^n (x + n) e^(-x)"
+        - "(-1)^(n-1) (x - n) e^(-x)"
+        - "(-1)^n (n - x) e^(-x)"
+      correct: ["(-1)^n (x - n) e^(-x)"]
+      hint: "Примени формулу Лейбница к произведению x и e^(−x): останутся только k = 0 и k = 1."
+  examples:
+    - {number: "B5-01", params: {}, answer: "(-1)^n (x - n) e^(-x)"}
+
+- id: diff_h_b502_01
+  topic: diff.higher
+  source: "Колода B, B5-02"
+  difficulty: B
+  var: x
+  statement: "f(x) = \\frac{1}{x^2 - 1}"
+  task_text: "Найди производную n-го порядка f^(n)(x)"
+  checkpoints:
+    - type: choice
+      prompt: "Выбери множитель при (-1)^n n!/2"
+      options:
+        - "(x-1)^(-n-1) - (x+1)^(-n-1)"
+        - "(x-1)^(-n-1) + (x+1)^(-n-1)"
+        - "(x-1)^(-n) - (x+1)^(-n)"
+        - "(x+1)^(-n-1) - (x-1)^(-n-1)"
+      correct: ["(x-1)^(-n-1) - (x+1)^(-n-1)"]
+      hint: "Разложи 1/(x² − 1) = (1/2)·(1/(x−1) − 1/(x+1)) и используй (1/(x−a))^(n)."
+  examples:
+    - {number: "B5-02", params: {}, answer: "(x-1)^(-n-1) - (x+1)^(-n-1)"}
+
+- id: diff_h_b503_01
+  topic: diff.higher
+  source: "Колода B, B5-03"
+  difficulty: B
+  var: x
+  statement: "y = x^2 e^{2x}"
+  task_text: "По формуле Лейбница найди y^(10)"
+  checkpoints:
+    - type: expr
+      prompt: "Введи y^(10)(x)"
+      expected: "1024*(x**2 + 10*x + 45/2)*exp(2*x)"
+      hint: "В формуле Лейбница ненулевые только 3 слагаемых: k = 0, 1, 2 (производные от x²)."
+  examples:
+    - {number: "B5-03", params: {}, answer: "2**10*(x**2 + 10*x + 45/2)*exp(2*x)"}
+
+- id: diff_h_b504_01
+  topic: diff.higher
+  source: "Колода B, B5-04"
+  difficulty: B
+  var: x
+  statement: "f(x) = \\sin^2 x \\quad (n \\geq 1)"
+  task_text: "Найди производную n-го порядка f^(n)(x)"
+  checkpoints:
+    - type: choice
+      prompt: "Выбери верную формулу f^(n)(x)"
+      options:
+        - "-2^(n-1) cos(2x + πn/2)"
+        - "2^(n-1) cos(2x + πn/2)"
+        - "-2^n cos(2x + πn/2)"
+        - "-2^(n-1) sin(2x + πn/2)"
+      correct: ["-2^(n-1) cos(2x + πn/2)"]
+      hint: "Понизь степень: sin²x = (1 − cos 2x)/2, затем дифференцируй cos(2x)."
+  examples:
+    - {number: "B5-04", params: {}, answer: "-2^(n-1) cos(2x + πn/2)"}
+
+- id: diff_h_b505_01
+  topic: diff.higher
+  source: "Колода B, B5-05"
+  difficulty: B
+  var: x
+  statement: "f(x) = \\ln(1 + 2x)"
+  task_text: "Найди производную n-го порядка f^(n)(x)"
+  checkpoints:
+    - type: choice
+      prompt: "Выбери верную формулу f^(n)(x)"
+      options:
+        - "(-1)^(n-1)·2^n(n-1)!/(1+2x)^n"
+        - "(-1)^n·2^n(n-1)!/(1+2x)^n"
+        - "(-1)^(n-1)·2^n·n!/(1+2x)^n"
+        - "(-1)^n·2^(n-1)·n!/(1+2x)^n"
+      correct: ["(-1)^(n-1)·2^n(n-1)!/(1+2x)^n"]
+      hint: "Первая производная 2/(1 + 2x); далее дифференцируй (1 + 2x)^(−1) (n − 1) раз."
+  examples:
+    - {number: "B5-05", params: {}, answer: "(-1)^(n-1)·2^n(n-1)!/(1+2x)^n"}
+
+- id: diff_h_b506_01
+  topic: diff.higher
+  source: "Колода B, B5-06"
+  difficulty: B
+  var: x
+  statement: "f(x) = \\cos^2 x \\quad (n \\geq 1)"
+  task_text: "Найди производную n-го порядка f^(n)(x)"
+  checkpoints:
+    - type: choice
+      prompt: "Выбери верную формулу f^(n)(x)"
+      options:
+        - "2^(n-1) cos(2x + πn/2)"
+        - "-2^(n-1) cos(2x + πn/2)"
+        - "2^n cos(2x + πn/2)"
+        - "2^(n-1) sin(2x + πn/2)"
+      correct: ["2^(n-1) cos(2x + πn/2)"]
+      hint: "Понизь степень: cos²x = (1 + cos 2x)/2, затем дифференцируй cos(2x)."
+  examples:
+    - {number: "B5-06", params: {}, answer: "2^(n-1) cos(2x + πn/2)"}
+
+- id: diff_h_b507_01
+  topic: diff.higher
+  source: "Колода B, B5-07"
+  difficulty: B
+  var: x
+  statement: "y = (x^2 + 1)\\sin x"
+  task_text: "По формуле Лейбница найди y^(8)"
+  checkpoints:
+    - type: expr
+      prompt: "Введи y^(8)(x)"
+      expected: "(x**2 - 55)*sin(x) - 16*x*cos(x)"
+      hint: "sin^(8) x = sin x, sin^(7) x = −cos x, sin^(6) x = −sin x; C(8,1) = 8, C(8,2) = 28."
+  examples:
+    - {number: "B5-07", params: {}, answer: "(x**2 - 55)*sin(x) - 16*x*cos(x)"}
+
+- id: diff_h_b508_01
+  topic: diff.higher
+  source: "Колода B, B5-08"
+  difficulty: B
+  var: x
+  statement: "f(x) = x \\ln x \\quad (n \\geq 2)"
+  task_text: "Найди производную n-го порядка f^(n)(x)"
+  checkpoints:
+    - type: choice
+      prompt: "Выбери верную формулу f^(n)(x)"
+      options:
+        - "(-1)^n (n-2)! / x^(n-1)"
+        - "(-1)^(n-1) (n-2)! / x^(n-1)"
+        - "(-1)^n (n-1)! / x^n"
+        - "(-1)^n (n-2)! / x^n"
+      correct: ["(-1)^n (n-2)! / x^(n-1)"]
+      hint: "f'(x) = ln x + 1, f''(x) = 1/x; далее дифференцируй 1/x ещё (n − 2) раза."
+  examples:
+    - {number: "B5-08", params: {}, answer: "(-1)^n (n-2)! / x^(n-1)"}
+
+- id: diff_h_b509_01
+  topic: diff.higher
+  source: "Колода B, B5-09"
+  difficulty: B
+  var: x
+  statement: "f(x) = \\frac{1}{2x + 3}"
+  task_text: "Найди производную n-го порядка f^(n)(x)"
+  checkpoints:
+    - type: choice
+      prompt: "Выбери верную формулу f^(n)(x)"
+      options:
+        - "(-1)^n 2^n n!/(2x+3)^(n+1)"
+        - "(-1)^(n-1) 2^n n!/(2x+3)^(n+1)"
+        - "(-1)^n n!/(2x+3)^(n+1)"
+        - "(-1)^n 2^n (n-1)!/(2x+3)^n"
+      correct: ["(-1)^n 2^n n!/(2x+3)^(n+1)"]
+      hint: "При каждом дифференцировании выносится множитель −2 и показатель уменьшается на 1."
+  examples:
+    - {number: "B5-09", params: {}, answer: "(-1)^n 2^n n!/(2x+3)^(n+1)"}
+
+- id: diff_h_b510_01
+  topic: diff.higher
+  source: "Колода B, B5-10"
+  difficulty: B
+  var: x
+  params:
+    a: {int: [2, 5]}
+  statement: "y = e^{{{a}}x}"
+  task_text: "Найди коэффициент при dx³ в дифференциале d³y"
+  checkpoints:
+    - type: expr
+      prompt: "Введи y'''(x)"
+      expected: "a**3*exp(a*x)"
+      hint: "Для независимой переменной x: d³y = y'''(x)·dx³."
+  examples:
+    - {number: "B5-10", params: {a: 2}, answer: "8*exp(2*x)"}
+
+- id: diff_h_b511_01
+  topic: diff.higher
+  source: "Колода B, B5-11"
+  difficulty: B
+  var: x
+  statement: "y = x^2 \\cos x"
+  task_text: "По формуле Лейбница найди y^(12)"
+  checkpoints:
+    - type: expr
+      prompt: "Введи y^(12)(x)"
+      expected: "(x**2 - 132)*cos(x) + 24*x*sin(x)"
+      hint: "cos^(12) x = cos x, cos^(11) x = sin x, cos^(10) x = −cos x; C(12,1) = 12, C(12,2) = 66."
+  examples:
+    - {number: "B5-11", params: {}, answer: "(x**2 - 132)*cos(x) + 24*x*sin(x)"}
+
+- id: diff_h_b512_01
+  topic: diff.higher
+  source: "Колода B, B5-12"
+  difficulty: B
+  var: x
+  statement: "f(x) = \\frac{x}{x - 1} \\quad (n \\geq 1)"
+  task_text: "Найди производную n-го порядка f^(n)(x)"
+  checkpoints:
+    - type: choice
+      prompt: "Выбери верную формулу f^(n)(x)"
+      options:
+        - "(-1)^n n! / (x-1)^(n+1)"
+        - "(-1)^(n-1) n! / (x-1)^(n+1)"
+        - "(-1)^n (n-1)! / (x-1)^n"
+        - "(-1)^n n! / (x-1)^n"
+      correct: ["(-1)^n n! / (x-1)^(n+1)"]
+      hint: "Выдели целую часть: x/(x − 1) = 1 + 1/(x − 1)."
+  examples:
+    - {number: "B5-12", params: {}, answer: "(-1)^n n! / (x-1)^(n+1)"}
+
+- id: diff_h_c13_01
+  topic: diff.higher
+  source: "Колода C, C-13"
+  difficulty: C
+  var: x
+  statement: "f(x) = \\frac{x^2 + 17}{x^4 - 5x^2 + 4}"
+  task_text: "Найди f^(319)(0)"
+  checkpoints:
+    - type: value
+      prompt: "Введи число f^(319)(0)"
+      expected: "0"
+      hint: "Проверь чётность функции f(x) и вспомни свойство нечётных производных в нуле."
+  examples:
+    - {number: "C-13", params: {}, answer: "0"}
+
+- id: diff_h_kr25_05
+  topic: diff.higher
+  source: "КР Вариант 25, задача 5"
+  difficulty: C
+  var: x
+  statement: "f(x) = \\frac{x^2}{(x - 1)(x + 2)} \\quad (n \\geq 1)"
+  task_text: "Найди f^(n)(x) (разложив на простые дроби)"
+  checkpoints:
+    - type: choice
+      prompt: "Выбери коэффициенты (A, B) в 1 + A/(x-1) + B/(x+2)"
+      options:
+        - "A = 1/3, B = -4/3"
+        - "A = 1/3, B = 4/3"
+        - "A = -1/3, B = 4/3"
+        - "A = 2/3, B = -1/3"
+      correct: ["A = 1/3, B = -4/3"]
+      hint: "f(x) = 1 + (2 - x)/((x - 1)(x + 2)); подставь x = 1 и x = −2."
+  examples:
+    - {number: "КР25-5", params: {}, answer: "A = 1/3, B = -4/3"}
+
+- id: diff_h_kr26_05
+  topic: diff.higher
+  source: "КР Вариант 26, задача 5"
+  difficulty: C
+  var: x
+  statement: "f(x) = x^2 e^{-2x}"
+  task_text: "По формуле Лейбница найди f^(n)(x)"
+  checkpoints:
+    - type: choice
+      prompt: "Выбери множитель при (-1)^n 2^(n-2) e^(-2x)"
+      options:
+        - "4x² - 4nx + n(n - 1)"
+        - "4x² + 4nx + n(n - 1)"
+        - "4x² - 2nx + n(n - 1)"
+        - "x² - 4nx + n(n - 1)"
+      correct: ["4x² - 4nx + n(n - 1)"]
+      hint: "Собери три слагаемых Лейбница: x²·(−2)^n + 2nx·(−2)^(n−1) + n(n−1)·(−2)^(n−2)."
+  examples:
+    - {number: "КР26-5", params: {}, answer: "4x² - 4nx + n(n - 1)"}

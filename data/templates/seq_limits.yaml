@@ -1,0 +1,321 @@
+# Пределы последовательностей (Волна 1: колоды A, B1, C-26, КР25/26)
+
+- id: seq_rat_quad_01
+  topic: seq_limits.basic
+  source: "Колода A, A-01"
+  difficulty: A
+  var: n
+  params:
+    a: {int: [2, 7]}
+    b: {int: [2, 7]}
+  constraints: ["a != b"]
+  statement: "\\lim_{n \\to \\infty} \\frac{{{a}}n^2 + 2n - 1}{{{b}}n^2 - n + 4}"
+  task_text: "Вычисли предел последовательности"
+  checkpoints:
+    - type: value
+      prompt: "Введи значение предела"
+      expected: "a/b"
+      hint: "Раздели числитель и знаменатель на старшую степень n²."
+      traps:
+        "0": "Степени числителя и знаменателя равны — предел равен отношению старших коэффициентов."
+  examples:
+    - {number: "A-01", params: {a: 3, b: 5}, answer: "3/5"}
+
+- id: seq_exp_basic_01
+  topic: seq_limits.basic
+  source: "Колода A, A-13"
+  difficulty: A
+  var: n
+  params:
+    a: {int: [1, 5]}
+    b: {int: [2, 5]}
+  statement: "\\lim_{n \\to \\infty} \\left(1 + \\frac{{{a}}}{n}\\right)^{{{b}}n}"
+  task_text: "Вычисли предел последовательности"
+  checkpoints:
+    - type: value
+      prompt: "Введи значение предела"
+      expected: "E**(a*b)"
+      hint: "Используй второй замечательный предел: (1 + a/n)^n → e^a."
+      traps:
+        "1": "Здесь неопределённость 1^∞, а не 1."
+  examples:
+    - {number: "A-13", params: {a: 2, b: 3}, answer: "E**6"}
+
+- id: seq_sqrt_diff_01
+  topic: seq_limits.basic
+  source: "Колода A, A-23"
+  difficulty: A
+  var: n
+  params:
+    a: {int: [1, 9]}
+  statement: "\\lim_{n \\to \\infty} \\left(\\sqrt{n^2 + {{a}}} - n\\right)"
+  task_text: "Вычисли предел последовательности"
+  checkpoints:
+    - type: value
+      prompt: "Введи значение предела"
+      expected: "0"
+      hint: "Домножь и раздели на сопряжённое выражение √(n² + a) + n."
+  examples:
+    - {number: "A-23", params: {a: 1}, answer: "0"}
+
+- id: seq_sqrt_conj_01
+  topic: seq_limits.basic
+  source: "Колода B, B1-01"
+  difficulty: B
+  var: n
+  params:
+    a: {int: [1, 6]}
+  statement: "\\lim_{n \\to \\infty} \\left(\\sqrt{n^2 + {{a}}n} - \\sqrt{n^2 - {{a}}n}\\right)"
+  task_text: "Вычисли предел последовательности"
+  checkpoints:
+    - type: value
+      prompt: "Введи значение предела"
+      expected: "a"
+      hint: "Домножь и раздели на сумму корней, затем раздели на n."
+      traps:
+        "0": "После домножения на сопряжённое в числителе остаётся 2an, а в знаменателе ~ 2n."
+  examples:
+    - {number: "B1-01", params: {a: 1}, answer: "1"}
+
+- id: seq_exp_quad_01
+  topic: seq_limits.basic
+  source: "Колода B, B1-02"
+  difficulty: B
+  var: n
+  params:
+    a: {int: [1, 4]}
+    b: {int: [1, 4]}
+  statement: "\\lim_{n \\to \\infty} \\left(\\frac{n^2 + {{a}}}{n^2 - {{b}}}\\right)^{n^2}"
+  task_text: "Вычисли предел последовательности"
+  checkpoints:
+    - type: value
+      prompt: "Введи значение предела"
+      expected: "E**(a + b)"
+      hint: "Выдели единицу: 1 + (a + b)/(n² − b) и сведи ко второму замечательному пределу."
+      traps:
+        "1": "Это неопределённость 1^∞, предел выражается через e."
+  examples:
+    - {number: "B1-02", params: {a: 1, b: 2}, answer: "E**3"}
+
+- id: seq_sum_squares_01
+  topic: seq_limits.basic
+  source: "Колода B, B1-03"
+  difficulty: B
+  var: n
+  params:
+    a: {int: [1, 5]}
+  statement: "\\lim_{n \\to \\infty} \\frac{1^2 + 2^2 + \\dots + n^2}{{{a}}n^3}"
+  task_text: "Вычисли предел последовательности"
+  checkpoints:
+    - type: value
+      prompt: "Введи значение предела"
+      expected: "1/(3*a)"
+      hint: "Вспомни формулу суммы квадратов: 1² + … + n² = n(n+1)(2n+1)/6."
+  examples:
+    - {number: "B1-03", params: {a: 1}, answer: "1/3"}
+
+- id: seq_nroot_log_01
+  topic: seq_limits.basic
+  source: "Колода B, B1-04"
+  difficulty: B
+  var: n
+  params:
+    a: {int: [2, 7]}
+  statement: "\\lim_{n \\to \\infty} n\\left(\\sqrt[n]{{{a}}} - 1\\right)"
+  task_text: "Вычисли предел последовательности"
+  checkpoints:
+    - type: value
+      prompt: "Введи значение предела"
+      expected: "log(a)"
+      hint: "Сделай замену t = 1/n → 0 и используй эквивалентность a^t − 1 ~ t·ln(a)."
+  examples:
+    - {number: "B1-04", params: {a: 2}, answer: "log(2)"}
+
+- id: seq_exp_lin_01
+  topic: seq_limits.basic
+  source: "Колода B, B1-05"
+  difficulty: B
+  var: n
+  params:
+    a: {int: [1, 5]}
+    b: {int: [1, 4]}
+    c: {int: [1, 3]}
+  statement: "\\lim_{n \\to \\infty} \\left(\\frac{n + {{a}}}{n - {{b}}}\\right)^{{{c}}n + 1}"
+  task_text: "Вычисли предел последовательности"
+  checkpoints:
+    - type: value
+      prompt: "Введи значение предела"
+      expected: "E**(c*(a + b))"
+      hint: "Представь дробь как 1 + (a + b)/(n − b) и примени второй замечательный предел."
+  examples:
+    - {number: "B1-05", params: {a: 3, b: 1, c: 2}, answer: "E**8"}
+
+- id: seq_cbrt_diff_01
+  topic: seq_limits.basic
+  source: "Колода B, B1-06"
+  difficulty: B
+  var: n
+  params:
+    a: {int: [1, 7]}
+  statement: "\\lim_{n \\to \\infty} \\left(\\sqrt[3]{n^3 + {{a}}n^2} - n\\right)"
+  task_text: "Вычисли предел последовательности"
+  checkpoints:
+    - type: value
+      prompt: "Введи значение предела"
+      expected: "a/3"
+      hint: "Используй формулу разности кубов A − B = (A³ − B³)/(A² + AB + B²)."
+  examples:
+    - {number: "B1-06", params: {a: 2}, answer: "2/3"}
+
+- id: seq_telescope_01
+  topic: seq_limits.basic
+  source: "Колода B, B1-07"
+  difficulty: B
+  var: n
+  params:
+    a: {int: [1, 6]}
+  statement: "\\lim_{n \\to \\infty} {{a}}\\left(\\frac{1}{1 \\cdot 2} + \\frac{1}{2 \\cdot 3} + \\dots + \\frac{1}{n(n+1)}\\right)"
+  task_text: "Вычисли предел последовательности"
+  checkpoints:
+    - type: value
+      prompt: "Введи значение предела"
+      expected: "a"
+      hint: "Разложи 1/(k(k+1)) = 1/k − 1/(k+1) — сумма телескопическая."
+  examples:
+    - {number: "B1-07", params: {a: 1}, answer: "1"}
+
+- id: seq_geom_ratio_01
+  topic: seq_limits.basic
+  source: "Колода B, B1-08"
+  difficulty: B
+  var: n
+  params:
+    a: {int: [2, 5]}
+    b: {int: [3, 7]}
+  constraints: ["b > a"]
+  statement: "\\lim_{n \\to \\infty} \\frac{{{a}}^{n+1} + {{b}}^{n+1}}{{{a}}^n + {{b}}^n}"
+  task_text: "Вычисли предел последовательности"
+  checkpoints:
+    - type: value
+      prompt: "Введи значение предела"
+      expected: "b"
+      hint: "Раздели числитель и знаменатель на старшую показательную функцию b^n."
+  examples:
+    - {number: "B1-08", params: {a: 2, b: 3}, answer: "3"}
+
+- id: seq_nroot_sum_01
+  topic: seq_limits.basic
+  source: "Колода B, B1-09"
+  difficulty: B
+  var: n
+  params:
+    a: {int: [2, 5]}
+    b: {int: [3, 8]}
+  constraints: ["b > a"]
+  statement: "\\lim_{n \\to \\infty} \\sqrt[n]{{{a}}^n + {{b}}^n}"
+  task_text: "Вычисли предел последовательности"
+  checkpoints:
+    - type: value
+      prompt: "Введи значение предела"
+      expected: "b"
+      hint: "Вынеси за корень наибольшее основание b^n и оцени по теореме о двух милиционерах."
+  examples:
+    - {number: "B1-09", params: {a: 2, b: 3}, answer: "3"}
+
+- id: seq_factorial_01
+  topic: seq_limits.basic
+  source: "Колода B, B1-10"
+  difficulty: B
+  var: n
+  params:
+    a: {int: [1, 5]}
+    b: {int: [1, 5]}
+  statement: "\\lim_{n \\to \\infty} \\frac{(n+1)! - {{a}}n!}{(n+1)! + {{b}}n!}"
+  task_text: "Вычисли предел последовательности"
+  checkpoints:
+    - type: value
+      prompt: "Введи значение предела"
+      expected: "1"
+      hint: "Раздели числитель и знаменатель на (n+1)! (или на n!)."
+  examples:
+    - {number: "B1-10", params: {a: 1, b: 1}, answer: "1"}
+
+- id: seq_nlog_01
+  topic: seq_limits.basic
+  source: "Колода B, B1-11"
+  difficulty: B
+  var: n
+  params:
+    a: {int: [2, 8]}
+  statement: "\\lim_{n \\to \\infty} n \\ln\\left(1 + \\frac{{{a}}}{n}\\right)"
+  task_text: "Вычисли предел последовательности"
+  checkpoints:
+    - type: value
+      prompt: "Введи значение предела"
+      expected: "a"
+      hint: "Внеси n в показатель степени под логарифмом или используй ln(1 + a/n) ~ a/n."
+  examples:
+    - {number: "B1-11", params: {a: 3}, answer: "3"}
+
+- id: seq_squeeze_sin_01
+  topic: seq_limits.basic
+  source: "Колода B, B1-12"
+  difficulty: B
+  var: n
+  params:
+    a: {int: [1, 5]}
+    b: {int: [1, 5]}
+  statement: "\\lim_{n \\to \\infty} \\frac{{{a}}n \\sin(n!)}{n^2 + {{b}}}"
+  task_text: "Вычисли предел последовательности"
+  checkpoints:
+    - type: value
+      prompt: "Введи значение предела"
+      expected: "0"
+      hint: "Синус ограничен: |sin(n!)| ≤ 1, а множитель an/(n² + b) → 0."
+  examples:
+    - {number: "B1-12", params: {a: 1, b: 1}, answer: "0"}
+
+- id: seq_kr25_01
+  topic: seq_limits.basic
+  source: "КР Вариант 25, задача 1"
+  difficulty: C
+  var: n
+  statement: "\\lim_{n \\to \\infty} n\\left(\\sqrt{n^2 + n} - 2n + \\sqrt{n^2 - n}\\right)"
+  task_text: "Вычисли предел последовательности"
+  checkpoints:
+    - type: value
+      prompt: "Введи значение предела"
+      expected: "-1/4"
+      hint: "Вынеси n из корней и разложи √(1 ± 1/n) по Тейлору до 1/n²."
+  examples:
+    - {number: "КР25-1", params: {}, answer: "-1/4"}
+
+- id: seq_kr26_01
+  topic: seq_limits.basic
+  source: "КР Вариант 26, задача 1"
+  difficulty: C
+  var: n
+  statement: "\\lim_{n \\to \\infty} n\\left(e - \\left(1 + \\frac{1}{n}\\right)^n\\right)"
+  task_text: "Вычисли предел последовательности"
+  checkpoints:
+    - type: value
+      prompt: "Введи значение предела"
+      expected: "E/2"
+      hint: "Представь (1 + 1/n)^n = exp(n·ln(1 + 1/n)) и разложи ln(1 + 1/n) до 1/n²."
+  examples:
+    - {number: "КР26-1", params: {}, answer: "E/2"}
+
+- id: seq_c26_riemann_01
+  topic: seq_limits.basic
+  source: "Колода C, C-26"
+  difficulty: C
+  var: n
+  statement: "\\lim_{n \\to \\infty} \\frac{1}{n} \\sum_{k=1}^{n} \\sin\\frac{\\pi k}{n}"
+  task_text: "Вычисли предел суммы"
+  checkpoints:
+    - type: value
+      prompt: "Введи значение предела"
+      expected: "2/pi"
+      hint: "Это интегральная сумма Римана для функции sin(πx) на отрезке [0, 1]."
+  examples:
+    - {number: "C-26", params: {}, answer: "2/pi"}

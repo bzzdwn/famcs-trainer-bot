@@ -1,0 +1,106 @@
+# Приложения определённого интеграла: интеграл → предел, предел → интеграл (Волна 5: C-15/17/21..25)
+
+- id: def_app_c15_01
+  topic: def_integral.apps
+  source: "Колода C, C-15"
+  difficulty: C
+  var: x
+  statement: "\\lim_{\\lambda \\to 0+} \\frac{1}{\\ln \\lambda} \\int_{\\lambda}^{a} \\frac{\\cos x}{x}\\,dx \\quad (a > 0)"
+  task_text: "Вычисли предел"
+  checkpoints:
+    - type: value
+      prompt: "Введи значение предела"
+      expected: "-1"
+      hint: "Разбей cos x = 1 + (cos x − 1) или примени правило Лопиталя по λ."
+  examples:
+    - {number: "C-15", params: {}, answer: "-1"}
+
+- id: def_app_c17_01
+  topic: def_integral.apps
+  source: "Колода C, C-17"
+  difficulty: C
+  var: x
+  statement: "\\lim_{x \\to 0} \\int_0^x \\frac{\\cos(t^3)}{t + x}\\,dt"
+  task_text: "Вычисли предел"
+  checkpoints:
+    - type: value
+      prompt: "Введи значение предела"
+      expected: "log(2)"
+      hint: "Сделай замену t = xu: получишь интеграл от 0 до 1 от cos(x³u³)/(u + 1) du → ln 2."
+  examples:
+    - {number: "C-17", params: {}, answer: "log(2)"}
+
+- id: def_app_c21_01
+  topic: def_integral.apps
+  source: "Колода C, C-21"
+  difficulty: C
+  var: x
+  statement: "f(x) = \\lim_{n \\to \\infty} \\frac{x^n}{1 + x^n}, \\quad \\int_0^2 f(x)\\,dx"
+  task_text: "Найди предельную функцию на [0, 2] и вычисли интеграл"
+  checkpoints:
+    - type: value
+      prompt: "Введи значение интеграла"
+      expected: "1"
+      hint: "На [0, 1) имеем f(x) = 0, в x = 1 равно 1/2, на (1, 2] имеем f(x) = 1."
+  examples:
+    - {number: "C-21", params: {}, answer: "1"}
+
+- id: def_app_c22_01
+  topic: def_integral.apps
+  source: "Колода C, C-22"
+  difficulty: C
+  var: x
+  statement: "\\lim_{x \\to 0} \\frac{1}{x^3} \\int_0^x \\left(e^{-t^2} - \\cos t\\right)\\,dt"
+  task_text: "Вычисли предел"
+  checkpoints:
+    - type: value
+      prompt: "Введи значение предела"
+      expected: "-1/6"
+      hint: "По правилу Лопиталя: (e^(−x²) − cos x)/(3x²) ~ (−x²/2)/(3x²)."
+  examples:
+    - {number: "C-22", params: {}, answer: "-1/6"}
+
+- id: def_app_c23_01
+  topic: def_integral.apps
+  source: "Колода C, C-23"
+  difficulty: C
+  var: x
+  statement: "\\lim_{x \\to 0} \\frac{\\int_0^x e^{t^2}\\,dt - x}{x^3}"
+  task_text: "Вычисли предел"
+  checkpoints:
+    - type: value
+      prompt: "Введи значение предела"
+      expected: "1/3"
+      hint: "По правилу Лопиталя: (e^(x²) − 1)/(3x²) → 1/3."
+  examples:
+    - {number: "C-23", params: {}, answer: "1/3"}
+
+- id: def_app_c24_01
+  topic: def_integral.apps
+  source: "Колода C, C-24"
+  difficulty: C
+  var: x
+  statement: "\\lim_{x \\to 0} \\frac{1}{x^2} \\int_0^x \\frac{\\ln(1 + t^2)}{t}\\,dt"
+  task_text: "Вычисли предел"
+  checkpoints:
+    - type: value
+      prompt: "Введи значение предела"
+      expected: "1/2"
+      hint: "По правилу Лопиталя: (ln(1 + x²)/x)/(2x) ~ x²/(2x²)."
+  examples:
+    - {number: "C-24", params: {}, answer: "1/2"}
+
+- id: def_app_c25_01
+  topic: def_integral.apps
+  source: "Колода C, C-25"
+  difficulty: C
+  var: x
+  statement: "\\lim_{x \\to +\\infty} \\frac{\\left(\\int_0^x e^{t^2}\\,dt\\right)^2}{\\int_0^x e^{2t^2}\\,dt}"
+  task_text: "Вычисли предел"
+  checkpoints:
+    - type: value
+      prompt: "Введи значение предела"
+      expected: "0"
+      hint: "Примени Лопиталя дважды: после первого шага остаётся 2·e^(−x²)·∫_0^x e^(t²) dt → 0."
+  examples:
+    - {number: "C-25", params: {}, answer: "0"}
