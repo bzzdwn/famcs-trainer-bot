@@ -6,6 +6,7 @@
 """
 import itertools
 import random
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -225,13 +226,28 @@ def _pick_slots(pool: IkrPool, rng: random.Random) -> list[IkrSlot]:
     return [pool.slots[i] for i in chosen]
 
 
+_ONE_COEFF = re.compile(
+    r"(?<![0-9.])1(?:\\,|\s)*(?=[xn](?![a-zA-Z])|e\^|\\(?:ln|sin|cos|sqrt|mathrm|left\()|\()"
+)
+_POW_ONE = re.compile(r"\^\{1\}(?![0-9])")
+
+
+def _clean_math(text: str) -> str:
+    """Убрать лишние единичные коэффициенты (1x, 1\\ln x, x^{1}) внутри формул $...$."""
+    def _fix(m: re.Match) -> str:
+        inner = _ONE_COEFF.sub("", m.group(1))
+        inner = _POW_ONE.sub("", inner)
+        return f"${inner}$"
+    return re.sub(r"\$([^$]+)\$", _fix, text)
+
+
 def _render_item(item: IkrItem, bank: dict[str, Template], rng: random.Random) -> tuple[str, str]:
     if item.ref is not None:
         if item.ref not in bank:
             raise IkrError(f"шаблон {item.ref!r} не найден в банке")
         return _format_ref(bank[item.ref], rng)
     vals = _sample_item_params(item, rng)
-    return polish(item.task.format(**vals)), polish(item.answer.format(**vals))
+    return _clean_math(polish(item.task.format(**vals))), _clean_math(polish(item.answer.format(**vals)))
 
 
 def generate_variant(

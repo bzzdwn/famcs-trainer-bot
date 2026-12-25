@@ -5,6 +5,7 @@
 """
 import math
 import random
+import re
 from pathlib import Path
 
 import pytest
@@ -155,14 +156,24 @@ def _all_custom_items():
     return [(s.name, it) for s in pool.slots for it in s.items if it.ref is None]
 
 
+_AWKWARD = re.compile(
+    r"(?<![0-9.])1(?:\\,|\s)*(?:[xn](?![a-zA-Z])|e\^|\\(?:ln|sin|cos|sqrt|mathrm|left\()|\()|\^\{1\}(?![0-9])|\+\s*0(?![0-9])"
+)
+
+
 @pytest.mark.parametrize("slot_name,item", _all_custom_items(), ids=lambda v: v.id if hasattr(v, "id") else str(v))
 def test_custom_item_math_and_render(slot_name, item):
     rng = random.Random(101)
     assert item.check is not None, f"{item.id}: нет блока check для самопроверки"
-    # проверяем математику на 3 случайных наборах параметров + рендер на 1 наборе
+    # проверяем математику на 3 случайных наборах параметров + чистоту записи на 20 + рендер
     for trial in range(3):
         params = _sample_item_params(item, rng)
         _verify_check(item.id, item.check, params)
+    for seed in range(20):
+        t_str, a_str = _render_item(item, BANK, random.Random(seed))
+        for m in re.finditer(r"\$([^$]+)\$", t_str + " " + a_str):
+            bad = _AWKWARD.search(m.group(1))
+            assert not bad, f"{item.id} seed={seed}: неряшливая запись {bad.group(0)!r} в ${m.group(1)}$"
     t_str, a_str = _render_item(item, BANK, random.Random(7))
     assert render_lines(t_str.split("\n"))[:8] == PNG_MAGIC
     assert render_lines(a_str.split("\n"))[:8] == PNG_MAGIC
