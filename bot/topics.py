@@ -147,6 +147,25 @@ def pick_template(bank: dict[str, Template], topic: str, level: str, rng: random
     return rng.choice([t for t in pool if solved[t.id] == oldest])
 
 
+def pool_ids(bank: dict[str, Template], topic: str, level: str = ANY_LEVEL) -> frozenset[str]:
+    """id шаблонов темы и уровня; поддерживает «Вразнобой» (mix.<раздел>) и ANY_LEVEL."""
+    def fits(t: Template) -> bool:
+        return section_of(t.topic) == section_of(topic) if is_mix(topic) else t.topic == topic
+    return frozenset(t.id for t in bank.values() if fits(t) and level in (ANY_LEVEL, t.difficulty))
+
+
+def next_level(bank: dict[str, Template], topic: str, level: str) -> str | None:
+    """Следующий уровень после level в теме (или разделе для mix); None для ANY_LEVEL и последнего."""
+    if level == ANY_LEVEL:
+        return None
+    levels = mix_levels(bank, section_of(topic)) if is_mix(topic) else available(bank).get(topic, [])
+    ordered = [lv for lv in levels if lv != ANY_LEVEL]
+    if level not in ordered:
+        return None
+    idx = ordered.index(level)
+    return ordered[idx + 1] if idx + 1 < len(ordered) else None
+
+
 def topic_title(topic: str) -> str:
     """Русское название; для неизвестной темы — сам ключ."""
     return MIX_TITLE if is_mix(topic) else TOPIC_NAMES.get(topic, topic)

@@ -26,7 +26,7 @@ from bot.ocr import OcrError, YandexOcr
 from bot.photo import OCR_DAILY_LIMIT, photo_attempt_fields, pick_photo_size
 from bot.render import render_options, render_or_text
 from bot.topics import (ANALYSIS, ANY_LEVEL, SECTION_NAMES, available, build_method_step, is_mix, mix_key,
-                        mix_levels, pick_template, section_of, sections, topic_title)
+                        mix_levels, next_level, pick_template, pool_ids, section_of, sections, topic_title)
 from bot.waiting import waiting
 from core.checker import check_with_timeout
 from core.generator import Instance
@@ -52,6 +52,9 @@ class Active:
     pending_ocr_id: int | None = None  # запись ocr_requests — свяжем с попыткой
     assignment: tuple[str, str] | None = None   # (задание, номер) — задача из /assign
     has_plot: bool | None = None   # None → старое правило по разделу ANALYSIS; False → общий шаблон без графика
+    student_id: int | None = None
+    pool_ids: frozenset[str] = frozenset()
+    next_level: str | None = None
 
 
 @dataclass
@@ -64,6 +67,9 @@ class Offered:
     difficulty: str                # уровень самого шаблона
     assignment: tuple[str, str] | None = None   # (задание, номер) — задача из /assign
     has_plot: bool | None = None   # None → старое правило по разделу ANALYSIS; False → общий шаблон без графика
+    student_id: int | None = None
+    pool_ids: frozenset[str] = frozenset()
+    next_level: str | None = None
 
 
 # tg chat → состояние; в памяти, теряется при рестарте (сессии в БД закрывает abandon_unfinished)
@@ -203,8 +209,22 @@ async def finish(message: Message, a: Active, db: DB):
             return
         await message.answer("\n".join(lines), reply_markup=kb(plot, [btn("Дальше ▶", f"as:go:{a.assignment[0]}")]))
         return
+    progress_rows: list[list[InlineKeyboardButton]] = []
+    next_label = "Следующая задача"
+    if a.student_id is not None and a.pool_ids:
+        solved = await db.solved_templates(a.student_id)
+        done, total = len(a.pool_ids & solved.keys()), len(a.pool_ids)
+        scope = "темы" if a.level == ANY_LEVEL else f"уровня {a.level}"
+        if done >= total:
+            lines.append(f"✅ Все задачи {scope} решены ({done}/{total})!")
+            next_label = "Решать по кругу"
+            if a.next_level:
+                progress_rows.append([btn(f"Перейти к уровню {a.next_level}", f"l:{a.topic}:{a.next_level}")])
+        else:
+            lines.append(f"Прогресс {scope}: {done}/{total}.")
     await message.answer("\n".join(lines), reply_markup=kb(
-        plot, [btn("Следующая задача", f"next:{a.topic}:{a.level}")], [btn("Другая тема", f"s:{section_of(a.topic)}")]))
+        plot, *progress_rows, [btn(next_label, f"next:{a.topic}:{a.level}")],
+        [btn("Другая тема", f"s:{section_of(a.topic)}")]))
 
 
 async def log(db: DB, a: Active, out: Outcome, **extra) -> int | None:
@@ -256,55 +276,87 @@ async def require_student(message: Message, db: DB, tg_id: int):
     return st
 
 
-def topics_kb(bank: dict[str, Template], section: str) -> InlineKeyboardMarkup:
+def _count_suffix(done: int, total: int) -> str:
+    return f"({done}/{total}✓)" if total and done == total else f"({done}/{total})"
+
+
+def _level_label(level: str, done: int, total: int) -> str:
+    name = "Любой" if level == ANY_LEVEL else level
+    mark = "✓" if total and done == total else ""
+    return f"{name} {done}/{total}{mark}"
+
+
+async def _solved_for(db: DB, tg_id: int) -> dict[str, str]:
+    st = await db.get_student_by_tg(tg_id)
+    return await db.solved_templates(st.id) if st else {}
+
+
+def topics_kb(bank: dict[str, Template], section: str, solved: dict[str, str] | None = None) -> InlineKeyboardMarkup:
     """Темы раздела; «Вразнобой» — если тем больше одной; «Разделы» — если разделов больше одного."""
+    solved_ids = set(solved or ())
     topics = available(bank, section)
-    rows = [[btn(topic_title(t), f"t:{t}")] for t in topics]
+    rows = []
+    for t in topics:
+        ids = pool_ids(bank, t, ANY_LEVEL)
+        rows.append([btn(f"{topic_title(t)} {_count_suffix(len(ids & solved_ids), len(ids))}", f"t:{t}")])
     if len(topics) > 1:
-        rows.append([btn(topic_title(mix_key(section)), f"t:{mix_key(section)}")])
+        mk = mix_key(section)
+        ids = pool_ids(bank, mk, ANY_LEVEL)
+        rows.append([btn(f"{topic_title(mk)} {_count_suffix(len(ids & solved_ids), len(ids))}", f"t:{mk}")])
     if len(sections(bank)) > 1:
         rows.append([btn("◀ Разделы", "menu")])
     return kb(*rows)
 
 
-async def main_menu(message: Message, bank: dict[str, Template]):
+async def main_menu(message: Message, bank: dict[str, Template], solved: dict[str, str] | None = None):
     """Раздел → тема → уровень; единственный раздел не спрашиваем."""
     secs = sections(bank)
     if len(secs) == 1:
-        await message.answer("Выбери тему:", reply_markup=topics_kb(bank, secs[0]))
+        await message.answer("Выбери тему:", reply_markup=topics_kb(bank, secs[0], solved))
     else:
-        await message.answer("Выбери раздел:", reply_markup=kb(*[[btn(SECTION_NAMES[s], f"s:{s}")] for s in secs]))
+        solved_ids = set(solved or ())
+        rows = []
+        for s in secs:
+            ids = pool_ids(bank, mix_key(s), ANY_LEVEL)
+            rows.append([btn(f"{SECTION_NAMES[s]} {_count_suffix(len(ids & solved_ids), len(ids))}", f"s:{s}")])
+        await message.answer("Выбери раздел:", reply_markup=kb(*rows))
 
 
 @router.message(Command("train"))
 async def cmd_train(message: Message, db: DB, bank: dict[str, Template]):
-    if await require_student(message, db, message.from_user.id):
-        await main_menu(message, bank)
+    st = await require_student(message, db, message.from_user.id)
+    if st:
+        await main_menu(message, bank, await db.solved_templates(st.id))
 
 
 @router.callback_query(F.data == "menu")
-async def cb_menu(cb: CallbackQuery, bank: dict[str, Template]):
+async def cb_menu(cb: CallbackQuery, db: DB, bank: dict[str, Template]):
     await cb.answer()
-    await main_menu(cb.message, bank)
+    await main_menu(cb.message, bank, await _solved_for(db, cb.from_user.id))
 
 
 @router.callback_query(F.data.startswith("s:"))
-async def cb_section(cb: CallbackQuery, bank: dict[str, Template]):
+async def cb_section(cb: CallbackQuery, db: DB, bank: dict[str, Template]):
     section = cb.data[2:]
     if section not in sections(bank):
         await cb.answer("В этом разделе пока нет задач", show_alert=True)
         return
     await cb.answer()
-    await cb.message.answer(f"{SECTION_NAMES[section]}. Выбери тему:", reply_markup=topics_kb(bank, section))
+    solved = await _solved_for(db, cb.from_user.id)
+    await cb.message.answer(f"{SECTION_NAMES[section]}. Выбери тему:", reply_markup=topics_kb(bank, section, solved))
 
 
 @router.callback_query(F.data.startswith("t:"))
-async def cb_topic(cb: CallbackQuery, bank: dict[str, Template]):
+async def cb_topic(cb: CallbackQuery, db: DB, bank: dict[str, Template]):
     topic = cb.data[2:]
     await cb.answer()
+    solved_ids = set(await _solved_for(db, cb.from_user.id))
     levels = mix_levels(bank, section_of(topic)) if is_mix(topic) else available(bank).get(topic, [])
     # 4 кнопки «Уровень X» в ряд Telegram обрезает до «Ур…ь X» — слово «уровень» уже в тексте
-    row = [btn("Любой" if lv == ANY_LEVEL else lv, f"l:{topic}:{lv}") for lv in levels]
+    row = []
+    for lv in levels:
+        ids = pool_ids(bank, topic, lv)
+        row.append(btn(_level_label(lv, len(ids & solved_ids), len(ids)), f"l:{topic}:{lv}"))
     await cb.message.edit_text(f"{escape(topic_title(topic))}: выбери уровень сложности (A — проще, C — сложнее)",
                                reply_markup=kb(row))
 
@@ -326,14 +378,19 @@ async def cb_level(cb: CallbackQuery, db: DB, bank: dict[str, Template], gen: Ge
     if not st:
         return
     chat = cb.message.chat.id
+    solved = await db.solved_templates(st.id)
     tpl = pick_template(bank, topic, level, random.Random(secrets.randbits(64)), exclude=LAST_TPL.get(chat),
-                        solved=await db.solved_templates(st.id))
+                        solved=solved)
     if tpl is None:
         await cb.message.answer("По этой теме и уровню пока нет задач.")
         return
+    ids = pool_ids(bank, topic, level)
+    done, total = len(ids & solved.keys()), len(ids)
+    progress = (f"Все {total}/{total} решены — идём по кругу."
+                if total and done == total else f"Прогресс: {done}/{total}.")
     # во «Вразнобой» настоящую тему не показываем — она подсказывает метод
     await offer(cb.message, db, gen, tpl, topic, level, retry=cb.data,
-                title=f"{escape(topic_title(topic))}, уровень {tpl.difficulty}.")
+                title=f"{escape(topic_title(topic))}, уровень {tpl.difficulty}. {progress}")
 
 
 async def offer(message: Message, db: DB, gen: GenPool, tpl: Template, topic: str, level: str, *, retry: str,
@@ -378,7 +435,9 @@ async def cb_path(cb: CallbackQuery, db: DB, bank: dict[str, Template]):
     sid = await db.start_session(st.id, off.instance_id, session.mode)
     if off.assignment:
         await db.link_assignment_session(sid, st.id, *off.assignment)
-    a = Active(session, sid, off.topic, off.level, assignment=off.assignment, has_plot=bool(tpl and tpl.analysis))
+    a = Active(session, sid, off.topic, off.level, assignment=off.assignment, has_plot=bool(tpl and tpl.analysis),
+               student_id=st.id, pool_ids=pool_ids(bank, off.topic, off.level),
+               next_level=next_level(bank, off.topic, off.level))
     ACTIVE[cb.message.chat.id] = a
     await show_prompt(cb.message, a, db)
 
