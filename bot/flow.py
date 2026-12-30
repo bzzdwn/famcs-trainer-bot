@@ -17,7 +17,8 @@ from core.parser import ParseError, parse_answer, parse_value, split_constant
 MAX_ATTEMPTS = 3
 DIRECT_VALUE_ATTEMPTS = 2          # «Сразу ответ» в пределах: 0, 1, ∞, ½ легко угадать
 FINAL = ("antiderivative", "value", "points", "intervals")      # типы итоговой точки (ввод ответа)
-NOT_SPENT = {"parse_error", "timeout", "approx"}   # опечатка в записи / не смогли проверить — попытка не тратится
+OUT_OF_SCOPE = "out_of_scope"
+NOT_SPENT = {"parse_error", "timeout", "approx", OUT_OF_SCOPE}   # опечатка / не смогли проверить / не по программе — попытка не тратится
 REVEALED = "revealed"
 
 # check(kind, user, expected, var, domain) -> Verdict; в боте — check_with_timeout, в тестах — прямой вызов
@@ -71,6 +72,7 @@ class Prompt:
     context: str | None = None     # предел: LaTeX текущей дроби, о которой вопрос
     hidden: tuple[int, ...] = ()   # варианты, убранные подсказкой (номера остальных не меняются)
     selected: tuple[int, ...] = () # multi: отмеченные галочки
+    jev: bool = False              # True → свободный текстовый ввод приёма через Jev API (без превью SymPy)
 
 
 @dataclass(frozen=True)
@@ -103,7 +105,7 @@ class Summary:
 
 class TrainSession:
     def __init__(self, instance: Instance, seed: int, check: CheckFn, free_input: bool = False,
-                 direct: bool = False, method_step: MethodStep | None = None):
+                 direct: bool = False, method_step: MethodStep | None = None, jev_enabled: bool = False):
         """seed — для перемешивания вариантов (в боте = id экземпляра в БД).
         free_input — уровень C: промежуточные выражения вводом, skippable-точки «свой путь».
         direct — «Сразу ответ»: только первообразная, после ❌ можно switch_to_steps()."""
@@ -118,6 +120,8 @@ class TrainSession:
         self._hidden: tuple[int, ...] = ()     # неверные варианты, убранные подсказкой
         self._sel: set[int] = set()            # multi: отмеченные галочки текущего шага
         self._hints: set[int] = set()
+        self._jev_enabled = jev_enabled
+        self._jev_fallback: set[int] = set()
         self._results: list[str] = []          # first_try | later | revealed | skipped
         self._dropped = False
         self._start_direct = self._direct = direct
@@ -172,6 +176,8 @@ class TrainSession:
         if cp.type == "multi":
             return Prompt("multi", self._idx, "multi", cp.prompt, tuple(cp.labels[o] for o in cp.options),
                           context=self._context(), selected=tuple(sorted(self._sel)))
+        if cp.jev and self._jev_enabled and self._idx not in self._jev_fallback:
+            return Prompt("input", self._idx, cp.type, cp.prompt, context=self._context(), jev=True)
         if self._idx in self._buttons:
             labels = self._buttons[self._idx][0]
             return Prompt("buttons", self._idx, cp.type, cp.prompt, labels, formulas=cp.type != "choice" or bool(cp.labels),
@@ -251,7 +257,7 @@ class TrainSession:
         """(номер для лога, тип) текущего шага; у предела — роль шага (type, reduce, lhopital, value)."""
         return (METHOD_IDX, "method") if self._in_method else (self._idx, self._cp.role or self._cp.type)
 
-    def _register(self, verdict: Verdict, raw: str, method: str) -> Outcome:
+    def _register(self, verdict: Verdict, raw: str, method: str, *, chosen: str | None = None) -> Outcome:
         idx, ctype = self._where()
         spent = verdict.status not in NOT_SPENT
         attempt_no = self._attempts + 1
@@ -262,7 +268,8 @@ class TrainSession:
             log["expected"] = self._cp.correct[0]          # для листа «Типы неопределённостей»
         if verdict.status == OK:
             self._attempts += 1
-            self._advance("first_try" if self._attempts == 1 else "later", chosen=raw if method == "button" else None)
+            branch_choice = chosen if chosen is not None else (raw if method == "button" else None)
+            self._advance("first_try" if self._attempts == 1 else "later", chosen=branch_choice)
             return Outcome(verdict, True, attempt_no, True, log=log)
         if not spent:
             return Outcome(verdict, False, attempt_no, False, log=log)
@@ -310,6 +317,28 @@ class TrainSession:
         cp = self._cp
         note = NOTE_METHOD_ALT if srcs[i] in cp.alternatives else None if i in correct else (cp.notes or {}).get(srcs[i])
         return self._register(Verdict(OK if i in correct else WRONG, note), srcs[i], "button")
+
+    def fallback_to_buttons(self) -> Prompt:
+        """Переключить текущий Jev-шаг на обычные кнопки choice (fallback при ошибке API или по кнопке)."""
+        if self.finished or not self._cp.jev:
+            raise ValueError("текущий шаг не использует Jev")
+        self._jev_fallback.add(self._idx)
+        return self.current()
+
+    def answer_jev(self, raw: str, status: str, note: str | None = None, branch: str | None = None) -> Outcome:
+        """Принять внешний вердикт Jev API (correct | out_of_scope | wrong) на шаге с jev."""
+        self._ensure("input")
+        if not self._cp.jev:
+            raise ValueError("текущий шаг не использует Jev")
+        if status == "correct":
+            if branch and self._cp.branches and branch in self._cp.branches:
+                chosen = branch
+            else:
+                chosen = self._cp.correct[0] if self._cp.correct else None
+            return self._register(Verdict(OK, note), raw, "jev", chosen=chosen)
+        if status == OUT_OF_SCOPE:
+            return self._register(Verdict(OUT_OF_SCOPE, note), raw, "jev")
+        return self._register(Verdict(WRONG, note), raw, "jev")
 
     def toggle(self, i: int) -> Prompt:
         """Галочка i на шаге multi: поставить / снять. Попытку не тратит."""

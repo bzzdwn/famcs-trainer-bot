@@ -25,7 +25,7 @@ ANALYSIS_TASKS = ("mono", "extr", "segment", "sup", "sequence", "proof")
 ANALYSIS_REQUIRED = {"id", "topic", "difficulty", "var", "analysis"}
 CP_KEYS = {"type", "prompt", "hint", "var", "options", "correct", "expected", "substitution",
            "same_as", "distractors", "skippable", "reference", "domain", "tol", "traps", "input_only",
-           "id", "next", "branches", "context", "labels"}
+           "id", "next", "branches", "context", "labels", "jev"}
 CP_REQUIRED = {
     "choice": {"options", "correct"},
     "expr": {"expected"},
@@ -85,6 +85,7 @@ class Checkpoint:
     branches: dict[str, str] | None = None  # DAG: вариант choice → имя следующего шага
     context: str | None = None         # LaTeX промежуточного результата (картинка над вопросом)
     labels: dict[str, str] | None = None    # вариант → LaTeX (если надо показать без упрощения sympy)
+    jev: dict | None = None  # choice: свободный текстовый ввод приёма через Jev API (fallback → кнопки)
 
 
 @dataclass(frozen=True)
@@ -301,6 +302,50 @@ def _parse_checkpoint(i: int, raw, tpl_var: str, params: set[str], fail) -> Chec
             if unknown_lbl:
                 fail(f"{where}: labels: неизвестные параметры {sorted(unknown_lbl)}")
 
+    jev = raw.get("jev")
+    if jev is not None:
+        if ctype != "choice" or not isinstance(jev, dict):
+            fail(f"{where}: jev — словарь, допустим только у choice")
+        jev_keys = {"reference", "branch_refs", "out_of_scope", "out_of_scope_reply"}
+        extra_jev = set(jev) - jev_keys
+        if extra_jev:
+            fail(f"{where}: jev: неизвестные ключи {sorted(extra_jev)}")
+        ref = jev.get("reference")
+        branch_refs = jev.get("branch_refs")
+        if ref is None and branch_refs is None:
+            fail(f"{where}: jev: нужно указать reference или branch_refs")
+        out_jev: dict = {}
+        if ref is not None:
+            if not isinstance(ref, str) or not ref.strip():
+                fail(f"{where}: jev.reference — непустая строка")
+            out_jev["reference"] = ref.strip()
+        if branch_refs is not None:
+            if not isinstance(branch_refs, dict) or not branch_refs:
+                fail(f"{where}: jev.branch_refs — непустой словарь {{вариант: описание}}")
+            if not branches:
+                fail(f"{where}: jev.branch_refs допустим только вместе с branches")
+            norm_br: dict[str, str] = {}
+            for k, v in branch_refs.items():
+                sk = str(k)
+                if sk not in branches:
+                    fail(f"{where}: jev.branch_refs: ключ «{sk}» отсутствует в branches")
+                if not isinstance(v, str) or not v.strip():
+                    fail(f"{where}: jev.branch_refs[«{sk}»] — непустая строка")
+                unknown_bv = set(re.findall(r"\{\{(\w+)\}\}", v)) - params
+                if unknown_bv:
+                    fail(f"{where}: jev.branch_refs: неизвестные параметры {sorted(unknown_bv)}")
+                norm_br[sk] = v.strip()
+            out_jev["branch_refs"] = norm_br
+        for k in ("out_of_scope", "out_of_scope_reply"):
+            if k in jev:
+                out_jev[k] = str(jev[k]).strip()
+        for k, v in out_jev.items():
+            if isinstance(v, str):
+                unknown_jev = set(re.findall(r"\{\{(\w+)\}\}", v)) - params
+                if unknown_jev:
+                    fail(f"{where}: jev: неизвестные параметры {sorted(unknown_jev)}")
+        jev = out_jev
+
     expected = str(raw["expected"]) if "expected" in raw else None
     return Checkpoint(
         type=ctype, prompt=str(raw.get("prompt", "")), hint=raw.get("hint"), var=var,
@@ -308,7 +353,7 @@ def _parse_checkpoint(i: int, raw, tpl_var: str, params: set[str], fail) -> Chec
         substitution=raw.get("substitution"), same_as=same_as, distractors=distractors,
         skippable=bool(raw.get("skippable", False)), reference=raw.get("reference"),
         domain=tuple(dom), tol=tol, traps=traps, input_only=bool(raw.get("input_only", False)),
-        id=cp_id, next=cp_next, branches=branches, context=context, labels=labels,
+        id=cp_id, next=cp_next, branches=branches, context=context, labels=labels, jev=jev,
     )
 
 

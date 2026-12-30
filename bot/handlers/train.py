@@ -19,7 +19,8 @@ from aiogram.types import (BufferedInputFile, CallbackQuery, InlineKeyboardButto
 
 from bot.config import Settings
 from bot.db import DB
-from bot.flow import HIDE_TEXT, METHOD_IDX, NOT_SPENT, Outcome, TrainSession
+from bot.flow import HIDE_TEXT, METHOD_IDX, NOT_SPENT, OUT_OF_SCOPE, Outcome, TrainSession
+from bot.jev_method import JevMethodGrader
 from bot.formula import FormulaError, formula_keyboard, parse_webapp_data
 from bot.genpool import GEN_FAILED, GenError, GenPool
 from bot.ocr import OcrError, YandexOcr
@@ -183,9 +184,14 @@ async def show_prompt(message: Message, a: Active, db: DB, after_wrong: bool = F
         else:
             await message.answer(escape(p.text), reply_markup=markup)
     else:
-        text = "Введи ещё раз или возьми подсказку." if after_wrong else \
-            escape(p.text) + "\n<i>Введи ответ сообщением, в редакторе или пришли фото формулы.</i>"
-        markup = kb(EDITOR_ROW, *extra, EXIT_ROW)
+        if p.jev:
+            text = ("Напиши ещё раз или покажи варианты." if after_wrong else
+                    escape(p.text) + "\n<i>Напиши приём своими словами.</i>")
+            markup = kb([btn("Показать варианты", "jev_btns")], *extra, EXIT_ROW)
+        else:
+            text = "Введи ещё раз или возьми подсказку." if after_wrong else \
+                escape(p.text) + "\n<i>Введи ответ сообщением, в редакторе или пришли фото формулы.</i>"
+            markup = kb(EDITOR_ROW, *extra, EXIT_ROW)
         if p.context and not after_wrong:
             await send_formula(message, p.context, caption=text, markup=markup)
         else:
@@ -240,6 +246,10 @@ async def react(message: Message, a: Active, db: DB, out: Outcome):
     if status == "ok":
         await message.answer("✅ Верно!" + (f"\n<i>{escape(note)}</i>" if note else ""))
         await show_prompt(message, a, db)
+        return
+    if status == OUT_OF_SCOPE:
+        await message.answer(f"ℹ️ {escape(note or 'Метод верный, но из более поздних тем.')} Попытка не засчитана.")
+        await show_prompt(message, a, db, after_wrong=True)
         return
     if status in NOT_SPENT:
         await message.answer(f"⚠️ {escape(note or 'Не смог проверить')}. Попытка не засчитана, введи ещё раз.")
@@ -417,7 +427,7 @@ async def offer(message: Message, db: DB, gen: GenPool, tpl: Template, topic: st
 
 
 @router.callback_query(F.data.startswith("path:"))
-async def cb_path(cb: CallbackQuery, db: DB, bank: dict[str, Template]):
+async def cb_path(cb: CallbackQuery, db: DB, bank: dict[str, Template], settings: Settings):
     off = OFFERED.pop(cb.message.chat.id, None)
     if off is None:
         await cb.answer("Эта задача уже закрыта. /train — новая", show_alert=True)
@@ -431,7 +441,8 @@ async def cb_path(cb: CallbackQuery, db: DB, bank: dict[str, Template]):
     # во «Вразнобой» шаги шаблона выдают метод — сначала студент выбирает его сам
     method_step = build_method_step(bank, tpl) if is_mix(off.topic) and tpl and tpl.blitz_method else None
     session = TrainSession(off.inst, seed=off.instance_id, check=bot_check, free_input=off.difficulty == "C" and not (tpl and tpl.analysis),
-                           direct=cb.data == "path:direct", method_step=method_step)
+                           direct=cb.data == "path:direct", method_step=method_step,
+                           jev_enabled=bool(settings.jev_api_key))
     sid = await db.start_session(st.id, off.instance_id, session.mode)
     if off.assignment:
         await db.link_assignment_session(sid, st.id, *off.assignment)
@@ -574,11 +585,49 @@ def input_hint(a: Active | None) -> str | None:
     return "Выбери вариант кнопкой выше." if a else "Не понял. /train — тренировка, /help — синтаксис."
 
 
+@router.callback_query(F.data == "jev_btns")
+async def cb_jev_btns(cb: CallbackQuery, db: DB):
+    a = await active_or_stale(cb)
+    if not a:
+        return
+    try:
+        a.session.fallback_to_buttons()
+    except ValueError:
+        await cb.answer("Эта кнопка уже неактуальна", show_alert=True)
+        return
+    await cb.answer()
+    await cb.message.edit_reply_markup(reply_markup=None)
+    await show_prompt(cb.message, a, db)
+
+
 @router.message(F.text & ~F.text.startswith("/"))
-async def on_text(message: Message):
+async def on_text(message: Message, db: DB, settings: Settings):
     a = ACTIVE.get(message.chat.id)
     if hint := input_hint(a):
         await message.answer(hint)
+        return
+    p = a.session.current()
+    if p.jev:
+        cp = a.session.inst.checkpoints[p.idx]
+        spec = cp.jev or {}
+        async with waiting(message, "Проверяю ответ…"):
+            res = await JevMethodGrader(settings.jev_api_key).grade(
+                statement_latex=a.session.inst.statement_latex,
+                question=cp.prompt,
+                reference=spec.get("reference", ""),
+                branch_refs=spec.get("branch_refs"),
+                student_answer=message.text,
+                out_of_scope=spec.get("out_of_scope", ""),
+                out_of_scope_reply=spec.get("out_of_scope_reply"),
+            )
+        if res.status == "fallback":
+            a.session.fallback_to_buttons()
+            await message.answer("Не смог проверить текстом — выбери вариант кнопкой:")
+            await show_prompt(message, a, db)
+            return
+        out = a.session.answer_jev(message.text, res.status, note=res.reply, branch=res.branch)
+        await log(db, a, out)
+        await react(message, a, db, out)
         return
     await ask_confirm(message, a, message.text, "text")
 

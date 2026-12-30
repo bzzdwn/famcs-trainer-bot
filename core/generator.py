@@ -45,6 +45,7 @@ class CheckpointInstance:
     id: str | None = None              # DAG: имя шага для переходов next / branches
     next: str | None = None            # DAG: следующий шаг по умолчанию
     branches: dict[str, str] | None = None  # DAG: вариант choice → имя следующего шага
+    jev: dict | None = None  # choice: свободный ввод приёма через Jev API (fallback → кнопки)
 
 
 @dataclass(frozen=True)
@@ -285,6 +286,10 @@ def build(tpl: Template, params: dict[str, int]) -> Instance:
             substitution=str(_ev(cp.substitution, params, x)) if cp.substitution else None,
             labels=labels, traps=traps, tol=cp.tol, context=context,
             id=cp.id, next=cp.next, branches=dict(cp.branches) if cp.branches else None,
+            jev={
+                k: ({bk: _fill(bv, params) for bk, bv in v.items()} if isinstance(v, dict) else _fill(v, params))
+                for k, v in cp.jev.items()
+            } if cp.jev else None,
         ))
     if is_generic:
         has_final = any(
