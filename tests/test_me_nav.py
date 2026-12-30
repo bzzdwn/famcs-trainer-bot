@@ -6,7 +6,7 @@ from aiogram.types import CallbackQuery, Chat, Message, User
 from pathlib import Path
 
 from bot.config import Settings
-from bot.handlers import blitz, me, train
+from bot.handlers import blitz, me, prep, train
 from tests.test_train_formula import ADMIN, BANK, STUDENT, w  # noqa: F401
 
 SETTINGS = Settings(bot_token="x", admin_tg_id=ADMIN, group_code="test",
@@ -45,7 +45,7 @@ async def test_me_shows_train_and_blitz_buttons(w):
     assert buttons.get("⚡ Блиц") == "blitz"
 
 
-async def test_callback_me_opens_main_menu(w):
+async def test_callback_me_deletes_message(w):
     msg = _fake_msg(w.bot)
     cb = CallbackQuery(
         id="1",
@@ -54,10 +54,8 @@ async def test_callback_me_opens_main_menu(w):
         message=msg,
         data="me",
     ).as_(w.bot)
-    await me.cb_me(cb, w.db, SETTINGS, BANK)
-    buttons = _btns(_last_with_markup(w.bot).reply_markup)
-    assert buttons.get("🏋️ Тренировка") == "menu"
-    assert buttons.get("⚡ Блиц") == "blitz"
+    await me.cb_me(cb)
+    assert any(type(m).__name__ == "DeleteMessage" for m in w.bot.sent)
 
 
 async def test_train_main_menu_has_back_to_me(w):
@@ -75,4 +73,10 @@ async def test_blitz_menus_have_back_to_me(w):
 
     await blitz.ask_time(msg, STUDENT, w.db)
     buttons = _btns(_last_with_markup(w.bot).reply_markup)
+    assert buttons.get("◀ Главное меню") == "me"
+
+
+def test_prep_menu_has_back_to_me():
+    from types import SimpleNamespace
+    buttons = _btns(prep._menu_kb(SimpleNamespace(paused=False)))
     assert buttons.get("◀ Главное меню") == "me"

@@ -48,17 +48,15 @@ async def show_me(message: Message, tg_id: int, db: DB, settings: Settings, bank
             lines.append(f"• {escape(topic_title(t))}: {solved} / {total}")
     else:
         lines.append("\nЗадач пока нет — выбери тренировку или блиц ниже.")
-    from bot.handlers.assign import me_lines         # ленивый импорт: assign тянет train
-    extra, rows = await me_lines(db, settings, bank, student)
-    if extra:
-        lines += ["", *extra]
-    rows.append([
-        InlineKeyboardButton(text="🏋️ Тренировка", callback_data="menu"),
-        InlineKeyboardButton(text="⚡ Блиц", callback_data="blitz"),
-    ])
-    rows.append([InlineKeyboardButton(text="📚 Подготовка к экзамену", callback_data="pr:menu")])
-    rows.append([InlineKeyboardButton(text="🧪 Пробник итоговой контрольной работы", callback_data="exam:intro")])
-    rows.append([InlineKeyboardButton(text="🎲 Случайный вариант ИКР (6 задач)", callback_data="ikr:intro")])
+    rows = [
+        [
+            InlineKeyboardButton(text="🏋️ Тренировка", callback_data="menu"),
+            InlineKeyboardButton(text="⚡ Блиц", callback_data="blitz"),
+        ],
+        [InlineKeyboardButton(text="📚 Подготовка к экзамену", callback_data="pr:menu")],
+        [InlineKeyboardButton(text="🧪 Пробник итоговой контрольной работы", callback_data="exam:intro")],
+        [InlineKeyboardButton(text="🎲 Случайный вариант ИКР (6 задач)", callback_data="ikr:intro")],
+    ]
     await message.answer("\n".join(lines), reply_markup=InlineKeyboardMarkup(inline_keyboard=rows) if rows else None)
 
 
@@ -68,6 +66,10 @@ async def cmd_me(message: Message, db: DB, settings: Settings, bank: dict[str, T
 
 
 @router.callback_query(F.data == "me")
-async def cb_me(cb: CallbackQuery, db: DB, settings: Settings, bank: dict[str, Template]):
+async def cb_me(cb: CallbackQuery):
+    """«Назад» в меню тренировки и блица — просто убрать сообщение (как в exam/ikr)."""
     await cb.answer()
-    await show_me(cb.message, cb.from_user.id, db, settings, bank)
+    try:
+        await cb.message.delete()
+    except Exception:                            # сообщение уже могло исчезнуть
+        pass

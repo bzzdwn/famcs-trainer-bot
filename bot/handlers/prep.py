@@ -207,6 +207,7 @@ def _menu_kb(plan: PrepPlan) -> InlineKeyboardMarkup:
     ]
     if plan.paused:
         rows.insert(0, [btn("▶️ Возобновить пуши", "pr:resume")])
+    rows.append([btn("◀ Главное меню", "me")])
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
