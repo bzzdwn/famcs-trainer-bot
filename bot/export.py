@@ -70,6 +70,78 @@ class ExportData:
     blitz_limits: Matrix | None = None
     types: Matrix | None = None                # тип неопределённости: верный × выбранный
     assignment: "AssignmentSheet | None" = None  # лист «Задание» (/assign)
+    prep: "PrepExport | None" = None             # листы «Подготовка» и «Подготовка — вопросы» (/prep)
+
+
+@dataclass(frozen=True)
+class PrepExport:
+    students_header: list[str]
+    students_rows: list[list]
+    questions_header: list[str]
+    questions_rows: list[list]
+
+
+async def _prep_export(db: DB, students, prep_bank) -> PrepExport | None:
+    """Сводка по подготовке к экзамену (/prep): студенты + проблемные вопросы."""
+    plans = {p.student_id: p for p in await db.list_prep_plans()}
+    answers = await db.prep_answer_stats()
+    states_raw = await db.all_prep_states()
+    if not plans and not answers and not states_raw:
+        return None
+
+    states_by_st: dict[int, dict[str, str]] = defaultdict(dict)
+    weak_by_q: Counter = Counter()
+    for sid, qid, st in states_raw:
+        states_by_st[sid][qid] = st
+        if st in ("weak", "repeat"):
+            weak_by_q[qid] += 1
+
+    ans_by_st: dict[int, list[tuple]] = defaultdict(list)
+    ans_by_q: dict[str, list[int]] = defaultdict(list)
+    for sid, qid, cid, corr, mode, at in answers:
+        ans_by_st[sid].append((corr, at))
+        if qid:
+            ans_by_q[qid].append(corr)
+
+    total_q = len(prep_bank.questions) if prep_bank else 0
+    st_rows = []
+    for sid, name in students:
+        p = plans.get(sid)
+        mine_st = states_by_st.get(sid, {})
+        mine_ans = ans_by_st.get(sid, [])
+        if not p and not mine_st and not mine_ans:
+            continue
+        ok_q = sum(v == "ok" for v in mine_st.values())
+        active_total = (
+            sum(1 for q in prep_bank.questions if q.section_id not in set(p.skip_sections))
+            if (prep_bank and p) else total_q
+        )
+        pace = f"{p.pace_days} дн." if p else "—"
+        exam_dt = p.exam_date if p else None
+        push = ("выкл" if not p.push_enabled else ("пауза" if p.paused else f"{p.morning_hour:02d}/{p.evening_hour:02d}")) if p else "—"
+        acc = sum(c for c, _ in mine_ans) / len(mine_ans) if mine_ans else None
+        last_at = max((local_date(at) for _, at in mine_ans), default=None)
+        prog = f"{ok_q}/{active_total}" if active_total else str(ok_q)
+        st_rows.append([name, pace, exam_dt, push, prog, len(mine_ans), acc, last_at])
+
+    q_rows = []
+    if prep_bank:
+        for q in prep_bank.questions:
+            arr = ans_by_q.get(q.id, [])
+            wk = weak_by_q.get(q.id, 0)
+            if not arr and not wk:
+                continue
+            err_rate = (len(arr) - sum(arr)) / len(arr) if arr else None
+            q_rows.append([q.no, q.title, prep_bank.section(q.section_id).short,
+                           "Да" if q.in_test else "", len(arr), err_rate, wk])
+        q_rows.sort(key=lambda r: (-(r[5] or 0), -r[6], r[0]))
+
+    return PrepExport(
+        students_header=["ФИО", "Темп", "Дата экзамена", "Пуши", "Знаю / всего", "Ответов в квизах", "% верных", "Последний квиз"],
+        students_rows=st_rows,
+        questions_header=["№", "Вопрос", "Раздел", "В тесте", "Ответов", "% ошибок", "Отметили «Слабо/Повторить»"],
+        questions_rows=q_rows,
+    )
 
 
 @dataclass(frozen=True)
@@ -208,7 +280,7 @@ def _matrix(attempts, bank, pick, methods: list[str] | None = None) -> Matrix:
 
 
 async def collect(db: DB, bank: dict[str, Template], today: date | None = None,
-                  assignments: dict | None = None) -> ExportData:
+                  assignments: dict | None = None, prep_bank=None) -> ExportData:
     today = today or datetime.now(TZ).date()
     students = sorted(await _fetch(db, "SELECT id, full_name FROM students"), key=lambda r: r[1].casefold())
     sessions = [dict(zip(("id", "student", "mode", "status"), r))
@@ -233,6 +305,7 @@ async def collect(db: DB, bank: dict[str, Template], today: date | None = None,
         types=_types(attempts),
         mix=_matrix(attempts, bank, lambda a: a["idx"] == METHOD_IDX and a["verdict"] in ("ok", "wrong")),
         assignment=await _assignment(db, students, assignments or {}),
+        prep=await _prep_export(db, students, prep_bank),
     )
 
 
@@ -298,6 +371,9 @@ def build_xlsx(data: ExportData) -> bytes:
         _matrix_sheet(wb, SHEETS[5], data.types, with_skip=False, corner="Верный тип \\ выбранный")
     if data.assignment is not None:
         _sheet(wb, "Задание", data.assignment.header, data.assignment.rows, {})
+    if data.prep is not None:
+        _sheet(wb, "Подготовка", data.prep.students_header, data.prep.students_rows, {3: DATE, 7: PCT, 8: DATE})
+        _sheet(wb, "Подготовка — вопросы", data.prep.questions_header, data.prep.questions_rows, {6: PCT})
     buf = BytesIO()
     wb.save(buf)
     return buf.getvalue()

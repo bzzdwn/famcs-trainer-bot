@@ -1,0 +1,160 @@
+# Скелет всех 95 экзаменационных вопросов по 9 разделам (по списку кафедры М.М. Васьковского).
+# Контент (выжимки, идеи доказательств, квизы) лежит в отдельных файлах 01_reals.yaml … 09_apps.yaml.
+sections:
+  - id: s1_reals
+    title: "Действительные числа и грани"
+    short: "1. Числа и грани"
+    train_section: null
+    overview_visual: s1_overview
+    questions:
+      - {id: q01, no: 1, title: "Критерий различия действительных чисел", weight: 2, in_test: false}
+      - {id: q02, no: 2, title: "Теорема о плотности множества действительных чисел", weight: 1, in_test: false}
+      - {id: q03, no: 3, title: "Несчётность множества действительных чисел", weight: 2, in_test: false}
+      - {id: q04, no: 4, title: "Теорема о гранях", weight: 2, in_test: true}
+
+  - id: s2_seq
+    title: "Предел последовательности"
+    short: "2. Последовательности"
+    train_section: seq_limits
+    overview_visual: s2_overview
+    questions:
+      - {id: q05, no: 5, title: "Определение предела последовательности и M-лемма", weight: 2, in_test: true}
+      - {id: q06, no: 6, title: "Единственность предела и ограниченность сходящейся последовательности", weight: 1, in_test: false}
+      - {id: q07, no: 7, title: "Сумма, произведение и частное пределов", weight: 2, in_test: false}
+      - {id: q08, no: 8, title: "Лемма о сжатой последовательности", weight: 1, in_test: false}
+      - {id: q09, no: 9, title: "Сходимость монотонной ограниченной последовательности", weight: 2, in_test: false}
+      - {id: q10, no: 10, title: "Существование монотонной подпоследовательности и принцип выбора", weight: 3, in_test: true}
+      - {id: q11, no: 11, title: "Число e", weight: 2, in_test: true}
+      - {id: q12, no: 12, title: "Критерий Коши для предела последовательности", weight: 3, in_test: true}
+
+  - id: s3_func_cont
+    title: "Предел функции и непрерывность"
+    short: "3. Пределы и непр."
+    train_section: limits
+    overview_visual: s3_overview
+    questions:
+      - {id: q13, no: 13, title: "Определение предела функции и M-лемма", weight: 2, in_test: true}
+      - {id: q14, no: 14, title: "Критерий Гейне для предела функции", weight: 2, in_test: true}
+      - {id: q15, no: 15, title: "Критерий Коши для предела функции", weight: 2, in_test: true}
+      - {id: q16, no: 16, title: "Определение непрерывности функции и типы точек разрыва", weight: 2, in_test: true}
+      - {id: q17, no: 17, title: "Критерий Гейне непрерывности", weight: 1, in_test: true}
+      - {id: q18, no: 18, title: "Критерий непрерывности монотонной функции", weight: 2, in_test: false}
+      - {id: q19, no: 19, title: "Непрерывность обратной функции", weight: 2, in_test: false}
+      - {id: q20, no: 20, title: "Непрерывность сложной функции", weight: 1, in_test: false}
+      - {id: q21, no: 21, title: "Теорема о стабилизации знака", weight: 1, in_test: true}
+      - {id: q22, no: 22, title: "Теорема о локальной ограниченности непрерывной функции", weight: 1, in_test: false}
+      - {id: q23, no: 23, title: "Непрерывность суммы, произведения, частного функций", weight: 1, in_test: false}
+      - {id: q24, no: 24, title: "Тригонометрический предел sin(x)/x", weight: 2, in_test: true}
+      - {id: q25, no: 25, title: "Показательно-степенной предел (1+x)^(1/x)", weight: 2, in_test: true}
+      - {id: q26, no: 26, title: "Логарифмический предел ln(1+x)/x", weight: 1, in_test: true}
+      - {id: q27, no: 27, title: "Показательный предел (e^x - 1)/x", weight: 1, in_test: true}
+      - {id: q28, no: 28, title: "Степенной предел ((1+x)^m - 1)/x", weight: 1, in_test: true}
+      - {id: q29, no: 29, title: "Теорема о промежуточных значениях непрерывной функции", weight: 2, in_test: false}
+      - {id: q30, no: 30, title: "Теорема Вейерштрасса", weight: 2, in_test: true}
+      - {id: q31, no: 31, title: "Определение равномерной непрерывности и теорема Кантора", weight: 2, in_test: true}
+
+  - id: s4_diff
+    title: "Производная, дифференциал и теоремы о среднем"
+    short: "4. Производная"
+    train_section: diff
+    overview_visual: s4_overview
+    questions:
+      - {id: q32, no: 32, title: "Определение производной, её геометрический и механический смысл", weight: 1, in_test: true}
+      - {id: q33, no: 33, title: "Теорема о производных арифметических комбинаций", weight: 1, in_test: false}
+      - {id: q34, no: 34, title: "Производные основных тригонометрических функций", weight: 1, in_test: false}
+      - {id: q35, no: 35, title: "Производные степенной, показательной и логарифмической функций", weight: 1, in_test: false}
+      - {id: q36, no: 36, title: "Теорема о производной обратной функции", weight: 2, in_test: true}
+      - {id: q37, no: 37, title: "Теорема о производной сложной функции", weight: 2, in_test: true}
+      - {id: q38, no: 38, title: "Определение дифференциала функции и критерий дифференцируемости", weight: 2, in_test: true}
+      - {id: q39, no: 39, title: "Правило Лейбница", weight: 1, in_test: false}
+      - {id: q40, no: 40, title: "Инвариантность формы первого дифференциала", weight: 1, in_test: false}
+      - {id: q41, no: 41, title: "Производная параметрически заданной функции", weight: 1, in_test: true}
+      - {id: q42, no: 42, title: "Теорема Ферма (необходимое условие экстремума)", weight: 1, in_test: false}
+      - {id: q43, no: 43, title: "Теорема Ролля", weight: 2, in_test: true}
+      - {id: q44, no: 44, title: "Теорема Лагранжа", weight: 2, in_test: true}
+      - {id: q45, no: 45, title: "Теорема Коши", weight: 2, in_test: true}
+      - {id: q46, no: 46, title: "Критерий постоянства дифференцируемой функции", weight: 1, in_test: false}
+      - {id: q47, no: 47, title: "Правило Лопиталя", weight: 3, in_test: true}
+
+  - id: s5_taylor
+    title: "Формула Тейлора"
+    short: "5. Тейлор"
+    train_section: taylor
+    overview_visual: s5_overview
+    questions:
+      - {id: q48, no: 48, title: "Формула Тейлора и теорема об остаточном члене", weight: 2, in_test: true}
+      - {id: q49, no: 49, title: "Остаточный член формулы Тейлора в форме Лагранжа", weight: 2, in_test: true}
+      - {id: q50, no: 50, title: "Остаточный член формулы Тейлора в форме Коши", weight: 2, in_test: false}
+      - {id: q51, no: 51, title: "Остаточный член формулы Тейлора в форме Пеано", weight: 2, in_test: true}
+      - {id: q52, no: 52, title: "Разложения e^x, sin x, cos x, ln(1+x), (1+x)^m по Тейлору", weight: 2, in_test: true}
+
+  - id: s6_analysis
+    title: "Исследование функций"
+    short: "6. Исследование"
+    train_section: analysis
+    overview_visual: s6_overview
+    questions:
+      - {id: q53, no: 53, title: "Критерии монотонности и строгой монотонности", weight: 2, in_test: true}
+      - {id: q54, no: 54, title: "Необходимое условие локального экстремума", weight: 1, in_test: true}
+      - {id: q55, no: 55, title: "Первое достаточное условие локального экстремума", weight: 1, in_test: false}
+      - {id: q56, no: 56, title: "Второе достаточное условие локального экстремума", weight: 1, in_test: false}
+      - {id: q57, no: 57, title: "Третье достаточное условие локального экстремума", weight: 2, in_test: false}
+      - {id: q58, no: 58, title: "Определение и геометрический смысл выпуклой функции", weight: 1, in_test: true}
+      - {id: q59, no: 59, title: "Критерий выпуклости дифференцируемой функции", weight: 2, in_test: true}
+      - {id: q60, no: 60, title: "Критерий выпуклости дважды дифференцируемой функции", weight: 1, in_test: false}
+      - {id: q61, no: 61, title: "Определение точки перегиба и необходимое условие перегиба", weight: 1, in_test: true}
+      - {id: q62, no: 62, title: "Первое достаточное условие точки перегиба", weight: 1, in_test: false}
+      - {id: q63, no: 63, title: "Второе достаточное условие точки перегиба", weight: 1, in_test: false}
+      - {id: q64, no: 64, title: "Третье достаточное условие точки перегиба", weight: 2, in_test: false}
+      - {id: q65, no: 65, title: "Теорема о глобальном минимуме выпуклой функции", weight: 2, in_test: true}
+      - {id: q66, no: 66, title: "Определение асимптот, алгоритм нахождения наклонных асимптот", weight: 2, in_test: true}
+
+  - id: s7_indef
+    title: "Неопределённый интеграл"
+    short: "7. Неопр. интеграл"
+    train_section: indef_integral
+    overview_visual: s7_overview
+    questions:
+      - {id: q67, no: 67, title: "Определение первообразной и теорема об общем виде первообразной", weight: 1, in_test: true}
+      - {id: q68, no: 68, title: "Внесение под знак дифференциала и замена переменной", weight: 1, in_test: false}
+      - {id: q69, no: 69, title: "Интегрирование по частям", weight: 1, in_test: true}
+      - {id: q70, no: 70, title: "Теорема о разложении рациональной функции в простейшие дроби", weight: 2, in_test: false}
+      - {id: q71, no: 71, title: "Интегрирование простейших дробей", weight: 2, in_test: false}
+      - {id: q72, no: 72, title: "Интегрирование произвольных рациональных функций", weight: 1, in_test: false}
+      - {id: q73, no: 73, title: "Рационализация с помощью подстановок Эйлера", weight: 2, in_test: false}
+      - {id: q74, no: 74, title: "Рационализация с помощью подстановок Чебышева", weight: 2, in_test: false}
+      - {id: q75, no: 75, title: "Интегрирование рационально-тригонометрических функций", weight: 2, in_test: false}
+
+  - id: s8_def
+    title: "Определённый интеграл Римана"
+    short: "8. Интеграл Римана"
+    train_section: def_integral
+    overview_visual: s8_overview
+    questions:
+      - {id: q76, no: 76, title: "Определение интеграла Римана, геометрический смысл, M-лемма", weight: 2, in_test: true}
+      - {id: q77, no: 77, title: "Первое необходимое условие интегрируемости по Риману", weight: 2, in_test: true}
+      - {id: q78, no: 78, title: "Второе необходимое условие интегрируемости (ограниченность)", weight: 1, in_test: true}
+      - {id: q79, no: 79, title: "Критерий Коши интегрируемости по Риману", weight: 3, in_test: true}
+      - {id: q80, no: 80, title: "Теорема об интегрируемости непрерывной функции", weight: 2, in_test: true}
+      - {id: q81, no: 81, title: "Линейность, монотонность и аддитивность интеграла Римана", weight: 2, in_test: false}
+      - {id: q82, no: 82, title: "Теорема о среднем и её геометрический смысл", weight: 1, in_test: false}
+      - {id: q83, no: 83, title: "Теорема Барроу", weight: 2, in_test: true}
+      - {id: q84, no: 84, title: "Формула Ньютона–Лейбница", weight: 2, in_test: true}
+      - {id: q85, no: 85, title: "Замена переменных в определённом интеграле", weight: 2, in_test: false}
+      - {id: q86, no: 86, title: "Формула интегрирования по частям для интеграла Римана", weight: 1, in_test: true}
+      - {id: q87, no: 87, title: "Теорема о колебании непрерывной функции", weight: 2, in_test: true}
+      - {id: q88, no: 88, title: "Необходимое условие Дарбу интегрируемости по Риману", weight: 2, in_test: true}
+      - {id: q89, no: 89, title: "Достаточное условие Дарбу интегрируемости по Риману", weight: 2, in_test: true}
+      - {id: q90, no: 90, title: "Классы интегрируемых по Риману функций", weight: 2, in_test: false}
+
+  - id: s9_apps
+    title: "Приложения интеграла, Валлис и Стирлинг"
+    short: "9. Приложения"
+    train_section: def_integral
+    overview_visual: s9_overview
+    questions:
+      - {id: q91, no: 91, title: "Критерий квадрируемости", weight: 2, in_test: true}
+      - {id: q92, no: 92, title: "Площадь криволинейной трапеции и сектора", weight: 2, in_test: false}
+      - {id: q93, no: 93, title: "Длина кривой", weight: 2, in_test: true}
+      - {id: q94, no: 94, title: "Формула Валлиса", weight: 2, in_test: true}
+      - {id: q95, no: 95, title: "Формула Стирлинга", weight: 3, in_test: true}

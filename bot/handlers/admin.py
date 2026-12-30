@@ -195,17 +195,19 @@ def make_router(admin_tg_id: int) -> Router:
 
     @router.message(Command("export"))
     async def cmd_export(message: Message, db: DB, bank: dict, settings: Settings):
+        from bot.handlers.prep import prep_bank_of
         try:
             alls = load_assignments(assignments_path(settings), bank)
         except AssignmentError:
             alls = {}
         async with waiting(message, "Собираю отчёт…"):
-            data = await collect(db, bank, assignments=alls)
+            data = await collect(db, bank, assignments=alls, prep_bank=prep_bank_of(settings))
             xlsx = await asyncio.to_thread(build_xlsx, data)
         await message.answer_document(
             BufferedInputFile(xlsx, f"export_{datetime.now():%Y%m%d_%H%M}.xlsx"),
             caption=f"Студентов: {len(data.students)}. Листы: Студенты, Шаблоны, Блиц, Вразнобой"
-                    + (", Задание" if data.assignment else ""))
+                    + (", Задание" if data.assignment else "")
+                    + (", Подготовка" if data.prep else ""))
 
     @router.message(Command("preview"))
     async def cmd_preview(message: Message, command: CommandObject, bank: dict):

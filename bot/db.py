@@ -33,6 +33,18 @@ CREATE TABLE IF NOT EXISTS assignment_sessions (session_id INTEGER PRIMARY KEY, 
 CREATE TABLE IF NOT EXISTS exam_runs (tg_id INTEGER PRIMARY KEY, started_at TEXT, notified INT);
 CREATE TABLE IF NOT EXISTS ikr_runs (tg_id INTEGER PRIMARY KEY, started_at TEXT, payload_json TEXT);
 CREATE TABLE IF NOT EXISTS ikr_history (id INTEGER PRIMARY KEY, tg_id INT, item_id TEXT, created_at TEXT);
+CREATE TABLE IF NOT EXISTS prep_plans (student_id INTEGER PRIMARY KEY, pace_days INT, exam_date TEXT,
+                                       skip_sections_json TEXT, morning_hour INT, evening_hour INT,
+                                       push_enabled INT, miss_policy TEXT, started_at TEXT,
+                                       last_morning_date TEXT, last_evening_date TEXT,
+                                       missed_streak INT, paused INT);
+CREATE TABLE IF NOT EXISTS prep_question_state (student_id INT, q_id TEXT, status TEXT,
+                                                updated_at TEXT, wrong_count INT, ok_count INT,
+                                                PRIMARY KEY (student_id, q_id));
+CREATE TABLE IF NOT EXISTS prep_quiz_answers (id INTEGER PRIMARY KEY, student_id INT, q_id TEXT,
+                                              card_id TEXT, correct INT, mode TEXT, created_at TEXT);
+CREATE TABLE IF NOT EXISTS prep_reports (id INTEGER PRIMARY KEY, student_id INT, target_kind TEXT,
+                                         target_id TEXT, comment TEXT, created_at TEXT);
 """
 
 
@@ -363,3 +375,142 @@ class DB:
         cur = await self._exec("UPDATE sessions SET status='abandoned', finished_at=? WHERE finished_at IS NULL",
                                _now())
         return cur.rowcount
+
+    # --- подготовка к экзамену (/prep)
+    @staticmethod
+    def _row_to_prep_plan(r: tuple):
+        from datetime import date as _date
+        from bot.prep import PrepPlan
+        return PrepPlan(
+            student_id=r[0],
+            pace_days=r[1],
+            exam_date=_date.fromisoformat(r[2]) if r[2] else None,
+            skip_sections=tuple(json.loads(r[3] or "[]")),
+            morning_hour=r[4],
+            evening_hour=r[5],
+            push_enabled=bool(r[6]),
+            miss_policy=r[7],
+            started_at=_date.fromisoformat(r[8]),
+            last_morning_date=r[9],
+            last_evening_date=r[10],
+            missed_streak=r[11] or 0,
+            paused=bool(r[12]),
+        )
+
+    async def get_prep_plan(self, student_id: int):
+        async with self.conn.execute(
+            "SELECT student_id, pace_days, exam_date, skip_sections_json, morning_hour, evening_hour, "
+            "push_enabled, miss_policy, started_at, last_morning_date, last_evening_date, "
+            "missed_streak, paused FROM prep_plans WHERE student_id=?",
+            (student_id,),
+        ) as cur:
+            row = await cur.fetchone()
+        return self._row_to_prep_plan(row) if row else None
+
+    async def list_prep_plans(self) -> list:
+        async with self.conn.execute(
+            "SELECT student_id, pace_days, exam_date, skip_sections_json, morning_hour, evening_hour, "
+            "push_enabled, miss_policy, started_at, last_morning_date, last_evening_date, "
+            "missed_streak, paused FROM prep_plans"
+        ) as cur:
+            return [self._row_to_prep_plan(r) for r in await cur.fetchall()]
+
+    async def save_prep_plan(self, plan) -> None:
+        await self._exec(
+            "INSERT INTO prep_plans (student_id, pace_days, exam_date, skip_sections_json, morning_hour, "
+            "evening_hour, push_enabled, miss_policy, started_at, last_morning_date, last_evening_date, "
+            "missed_streak, paused) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
+            "ON CONFLICT(student_id) DO UPDATE SET pace_days=excluded.pace_days, exam_date=excluded.exam_date, "
+            "skip_sections_json=excluded.skip_sections_json, morning_hour=excluded.morning_hour, "
+            "evening_hour=excluded.evening_hour, push_enabled=excluded.push_enabled, "
+            "miss_policy=excluded.miss_policy, started_at=excluded.started_at, paused=excluded.paused",
+            plan.student_id,
+            plan.pace_days,
+            plan.exam_date.isoformat() if plan.exam_date else None,
+            json.dumps(list(plan.skip_sections), ensure_ascii=False),
+            plan.morning_hour,
+            plan.evening_hour,
+            int(plan.push_enabled),
+            plan.miss_policy,
+            plan.started_at.isoformat(),
+            plan.last_morning_date,
+            plan.last_evening_date,
+            plan.missed_streak,
+            int(plan.paused),
+        )
+
+    async def mark_prep_push(self, student_id: int, kind: str, on_date: str) -> None:
+        col = "last_morning_date" if kind == "morning" else "last_evening_date"
+        await self._exec(f"UPDATE prep_plans SET {col}=? WHERE student_id=?", on_date, student_id)
+
+    async def reset_prep_missed(self, student_id: int) -> None:
+        await self._exec("UPDATE prep_plans SET missed_streak=0, paused=0 WHERE student_id=?", student_id)
+
+    async def bump_prep_missed(self, student_id: int, pause_after: int = 2) -> bool:
+        """Увеличить счётчик проигнорированных дней; при достижении pause_after — поставить на паузу."""
+        async with self.conn.execute("SELECT missed_streak FROM prep_plans WHERE student_id=?", (student_id,)) as cur:
+            row = await cur.fetchone()
+        if not row:
+            return False
+        nxt = (row[0] or 0) + 1
+        paused = int(nxt >= pause_after)
+        await self._exec("UPDATE prep_plans SET missed_streak=?, paused=? WHERE student_id=?", nxt, paused, student_id)
+        return bool(paused)
+
+    async def set_prep_paused(self, student_id: int, paused: bool) -> None:
+        await self._exec("UPDATE prep_plans SET paused=?, missed_streak=0 WHERE student_id=?", int(paused), student_id)
+
+    async def set_prep_question_status(self, student_id: int, q_id: str, status: str) -> None:
+        await self._exec(
+            "INSERT INTO prep_question_state (student_id, q_id, status, updated_at, wrong_count, ok_count) "
+            "VALUES (?, ?, ?, ?, 0, 0) "
+            "ON CONFLICT(student_id, q_id) DO UPDATE SET status=excluded.status, updated_at=excluded.updated_at",
+            student_id, q_id, status, _now(),
+        )
+
+    async def get_prep_states(self, student_id: int) -> dict[str, str]:
+        async with self.conn.execute(
+            "SELECT q_id, status FROM prep_question_state WHERE student_id=?", (student_id,)
+        ) as cur:
+            return {r[0]: r[1] for r in await cur.fetchall()}
+
+    async def all_prep_states(self) -> list[tuple[int, str, str]]:
+        async with self.conn.execute("SELECT student_id, q_id, status FROM prep_question_state") as cur:
+            return list(await cur.fetchall())
+
+    async def log_prep_answer(self, student_id: int, q_id: str | None, card_id: str,
+                              correct: bool, mode: str) -> None:
+        now = _now()
+        await self._exec(
+            "INSERT INTO prep_quiz_answers (student_id, q_id, card_id, correct, mode, created_at) "
+            "VALUES (?, ?, ?, ?, ?, ?)",
+            student_id, q_id, card_id, int(correct), mode, now,
+        )
+        if q_id:
+            col = "ok_count" if correct else "wrong_count"
+            await self._exec(
+                f"INSERT INTO prep_question_state (student_id, q_id, status, updated_at, wrong_count, ok_count) "
+                f"VALUES (?, ?, 'new', ?, ?, ?) "
+                f"ON CONFLICT(student_id, q_id) DO UPDATE SET {col}={col}+1, updated_at=excluded.updated_at",
+                student_id, q_id, now, 0 if correct else 1, 1 if correct else 0,
+            )
+
+    async def prep_answer_stats(self) -> list[tuple[int, str | None, str, int, str, str]]:
+        async with self.conn.execute(
+            "SELECT student_id, q_id, card_id, correct, mode, created_at FROM prep_quiz_answers"
+        ) as cur:
+            return list(await cur.fetchall())
+
+    async def add_prep_report(self, student_id: int, target_kind: str, target_id: str, comment: str) -> int:
+        cur = await self._exec(
+            "INSERT INTO prep_reports (student_id, target_kind, target_id, comment, created_at) "
+            "VALUES (?, ?, ?, ?, ?)",
+            student_id, target_kind, target_id, comment, _now(),
+        )
+        return cur.lastrowid
+
+    async def list_prep_reports(self) -> list[tuple[int, int, str, str, str, str]]:
+        async with self.conn.execute(
+            "SELECT id, student_id, target_kind, target_id, comment, created_at FROM prep_reports ORDER BY id"
+        ) as cur:
+            return list(await cur.fetchall())

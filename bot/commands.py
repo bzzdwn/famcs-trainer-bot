@@ -9,6 +9,7 @@ GUEST = [
 STUDENT = [
     BotCommand(command="train", description="Тренировка"),
     BotCommand(command="blitz", description="Блиц: 10 задач на выбор метода"),
+    BotCommand(command="prep", description="Подготовка к экзамену"),
     BotCommand(command="me", description="Моя статистика"),
     BotCommand(command="stop", description="Выйти из задачи или блица"),
     BotCommand(command="help", description="Как вводить ответ"),

@@ -29,7 +29,7 @@
 </head>
 <body>
 <main>
-  <p>Набери ответ. В первообразной не забудь + C.</p>
+  <p id="hint">Набери ответ. В первообразной не забудь + C.</p>
   <math-field id="f" aria-label="Формула"></math-field>
   <div id="err" role="alert"></div>
   <button id="send" type="button">Отправить</button>
@@ -41,6 +41,9 @@
 const MAX_BYTES = 4096;                     // предел sendData
 const tg = window.Telegram && window.Telegram.WebApp;
 const f = document.getElementById('f'), err = document.getElementById('err');
+const isTheory = new URLSearchParams(location.search).get('mode') === 'theory';
+const STORE_KEY = isTheory ? 'formula_theory' : 'formula';
+if (isTheory) document.getElementById('hint').textContent = 'Набери формулу или определение (кванторы ∀, ∃ — на первой вкладке).';
 
 MathfieldElement.fontsDirectory = new URL('fonts', location.href).href;
 MathfieldElement.soundsDirectory = null;
@@ -52,7 +55,26 @@ customElements.whenDefined('math-field').then(() => {
   f.mathVirtualKeyboardPolicy = 'auto';     // экранная клавиатура сама открывается на тач-устройствах
   const fn = (label, tex, width = 1) => ({ label, insert: tex + '\\left(#0\\right)', class: 'small', width });
   const wide = (label, tex) => fn(label, tex, 2);       // «arcctg» не влезает в клавишу обычной ширины
-  mathVirtualKeyboard.layouts = [
+  mathVirtualKeyboard.layouts = isTheory ? [
+    { label: '∀ε', rows: [
+      ['\\forall', '\\exists', '\\varepsilon', '\\delta', '<', '>', '\\le', '\\ge'],
+      ['\\Rightarrow', '\\Leftrightarrow', '\\in', '\\ne', '=', '\\to', '\\infty', { latex: '\\left|#0\\right|', label: '|x|' }],
+      ['x', 'n', 'N', 'a', 'b', { latex: '#@_{#?}', label: 'xₙ' }, { latex: "f'\\left(#0\\right)", label: "f'" }, { latex: '\\Delta', label: 'Δ' }],
+      [{ latex: '\\sup', label: 'sup' }, { latex: '\\inf', label: 'inf' }, { latex: '\\lim_{#?\\to#?}', label: 'lim' }, { latex: 'o\\left(#0\\right)', label: 'o(·)' }, '[left]', '[right]', { label: 'AC', command: 'deleteAll', class: 'small' }, '[backspace]'],
+    ]},
+    { label: '123', rows: [
+      ['(', ')', '[', ']', '7', '8', '9', '+'],
+      [{ latex: '\\frac{#@}{#?}', label: 'a/b' }, { latex: '#@^{#?}', label: 'xⁿ' }, { latex: '\\sqrt{#0}', label: '√' }, { label: 'eˣ', insert: 'e^{#0}' }, '4', '5', '6', '-'],
+      ['x', 'y', 't', { latex: '\\cdot', label: '·' }, '1', '2', '3', fn('ln', '\\ln')],
+      ['[left]', '[right]', ',', ':', '0', '.', '\\pi', '[backspace]'],
+    ]},
+    { label: 'abc', rows: [
+      ['f', 'g', 'h', 'c', 'k', 'm', "'", ','],
+      ['A', 'B', 'C', 'D', 'E', 'I', 'X', ':'],
+      [{ latex: '\\mathbb{R}', label: 'ℝ' }, { latex: '\\varnothing', label: '∅' }, { latex: '\\cup', label: '∪' }, { latex: '\\cap', label: '∩' }, { latex: '\\subset', label: '⊂' }, { latex: '\\int_{#?}^{#?}', label: '∫' }, 'd', 't'],
+      ['[left]', '[right]', { label: 'AC', command: 'deleteAll', class: 'small' }, '[backspace]'],
+    ]},
+  ] : [
     { label: '123', rows: [
       ['x', { latex: '\\frac{#@}{#?}', label: 'a/b' }, { latex: '#@^{#?}', label: 'xⁿ' }, '7', '8', '9', '+', { label: 'eˣ', insert: 'e^{#0}' }],
       ['t', { latex: '\\sqrt{#0}', label: '√' }, { latex: '\\sqrt[#?]{#0}', label: 'ⁿ√' }, '4', '5', '6', '-', { label: '|x|', insert: '\\left|#0\\right|' }],
@@ -92,8 +114,8 @@ function barColor(c) {
 }
 
 // прошлая формула — для «Исправить»; лежит только на этом устройстве, без хранилища страница тоже работает
-function saved() { try { return localStorage.getItem('formula') || ''; } catch { return ''; } }
-function save(v) { try { localStorage.setItem('formula', v); } catch { /* приватный режим */ } }
+function saved() { try { return localStorage.getItem(STORE_KEY) || ''; } catch { return ''; } }
+function save(v) { try { localStorage.setItem(STORE_KEY, v); } catch { /* приватный режим */ } }
 const restore = document.getElementById('restore');
 if (saved()) restore.style.display = 'block';
 restore.addEventListener('click', () => { f.value = saved(); restore.style.display = 'none'; f.focus(); });
