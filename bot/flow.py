@@ -105,7 +105,8 @@ class Summary:
 
 class TrainSession:
     def __init__(self, instance: Instance, seed: int, check: CheckFn, free_input: bool = False,
-                 direct: bool = False, method_step: MethodStep | None = None, jev_enabled: bool = False):
+                 direct: bool = False, method_step: MethodStep | None = None, jev_enabled: bool = False,
+                 start_node: str | None = None):
         """seed — для перемешивания вариантов (в боте = id экземпляра в БД).
         free_input — уровень C: промежуточные выражения вводом, skippable-точки «свой путь».
         direct — «Сразу ответ»: только первообразная, после ❌ можно switch_to_steps()."""
@@ -137,6 +138,8 @@ class TrainSession:
         self._final_attempts = 0               # попытки на финальной точке, потраченные в «Сразу ответ»
         if direct:
             self._idx = self._final
+        elif start_node is not None and start_node in self._id_to_idx:
+            self._idx = self._id_to_idx[start_node]
         self._method = method_step
         self._in_method = self._method_asked = method_step is not None and not direct
         # варианты кнопок: (подписи для показа, исходники для лога, индексы верных)

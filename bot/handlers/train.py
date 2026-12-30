@@ -315,6 +315,8 @@ def topics_kb(bank: dict[str, Template], section: str, solved: dict[str, str] | 
         rows.append([btn(f"{topic_title(mk)} {_count_suffix(len(ids & solved_ids), len(ids))}", f"t:{mk}")])
     if len(sections(bank)) > 1:
         rows.append([btn("◀ Разделы", "menu")])
+    else:
+        rows.append([btn("◀ Главное меню", "me")])
     return kb(*rows)
 
 
@@ -329,6 +331,7 @@ async def main_menu(message: Message, bank: dict[str, Template], solved: dict[st
         for s in secs:
             ids = pool_ids(bank, mix_key(s), ANY_LEVEL)
             rows.append([btn(f"{SECTION_NAMES[s]} {_count_suffix(len(ids & solved_ids), len(ids))}", f"s:{s}")])
+        rows.append([btn("◀ Главное меню", "me")])
         await message.answer("Выбери раздел:", reply_markup=kb(*rows))
 
 
@@ -441,9 +444,10 @@ async def cb_path(cb: CallbackQuery, db: DB, bank: dict[str, Template], settings
     tpl = bank.get(off.inst.template_id)
     # во «Вразнобой» шаги шаблона выдают метод — сначала студент выбирает его сам
     method_step = build_method_step(bank, tpl) if is_mix(off.topic) and tpl and tpl.blitz_method else None
+    start_node = tpl.topic_entry.get(off.topic) if tpl and not is_mix(off.topic) else None
     session = TrainSession(off.inst, seed=off.instance_id, check=bot_check, free_input=off.difficulty == "C" and not (tpl and tpl.analysis),
                            direct=cb.data == "path:direct", method_step=method_step,
-                           jev_enabled=bool(settings.jev_api_key))
+                           jev_enabled=bool(settings.jev_api_key), start_node=start_node)
     sid = await db.start_session(st.id, off.instance_id, session.mode)
     if off.assignment:
         await db.link_assignment_session(sid, st.id, *off.assignment)

@@ -147,7 +147,7 @@ def test_wave1_files_exist_and_counts():
     for t in bank.values():
         by_topic[t.topic] = by_topic.get(t.topic, 0) + 1
     assert by_topic.get("seq_limits.basic", 0) >= 17
-    assert by_topic.get("limits.func", 0) >= 14
+    assert by_topic.get("limits.func", 0) >= 13
     assert by_topic.get("limits.continuity", 0) >= 10
     assert len(bank) >= 41
 

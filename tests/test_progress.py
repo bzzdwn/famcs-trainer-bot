@@ -5,7 +5,7 @@ from aiogram.types import Chat, Message, User
 
 from bot.flow import TrainSession
 from bot.handlers import train
-from bot.topics import ANY_LEVEL, SECTION_NAMES, mix_key, next_level, pool_ids, topic_title
+from bot.topics import ANY_LEVEL, SECTION_NAMES, all_topics, mix_key, next_level, pool_ids, topic_title
 from core.generator import generate
 from tests.test_train_formula import BANK, STUDENT, w  # noqa: F401
 
@@ -54,7 +54,7 @@ def test_pool_ids_basic_mix_any():
     assert pool_ids(BANK, TOPIC, LEVEL) == frozenset(SEQ_A)
     assert pool_ids(BANK, TOPIC, ANY_LEVEL) == frozenset(SEQ_ALL)
     assert pool_ids(BANK, mix_key("seq_limits"), ANY_LEVEL) == frozenset(SEQ_ALL)
-    lim_all = frozenset(t.id for t in BANK.values() if t.topic.startswith("limits."))
+    lim_all = frozenset(t.id for t in BANK.values() if any(tp.startswith("limits.") for tp in all_topics(t)))
     assert pool_ids(BANK, mix_key("limits"), ANY_LEVEL) == lim_all
 
 

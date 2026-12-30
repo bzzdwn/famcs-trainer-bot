@@ -12,10 +12,26 @@
   statement: "\\lim_{x \\to 0} \\frac{\\sin({{a}}x)}{\\mathrm{tg}({{b}}x)}"
   task_text: "Вычисли предел функции"
   checkpoints:
+    - type: choice
+      prompt: "Какая неопределённость получается при подстановке x → 0?"
+      options: ["0/0", "∞/∞", "∞ − ∞", "1^∞"]
+      correct: ["0/0"]
+      hint: "При x → 0 и sin(ax), и tg(bx) стремятся к 0."
+    - type: expr
+      prompt: "Заменим числитель и знаменатель на эквивалентные при x → 0. Что получится под пределом?"
+      expected: "a*x/(b*x)"
+      distractors: ["x/x", "a*x**2/(b*x)", "a*x/(b*x**2)"]
+      labels:
+        "a*x/(b*x)": "\\lim_{x \\to 0} \\frac{{{a}}x}{{{b}}x}"
+        "x/x": "\\lim_{x \\to 0} \\frac{x}{x}"
+        "a*x**2/(b*x)": "\\lim_{x \\to 0} \\frac{{{a}}x^2}{{{b}}x}"
+        "a*x/(b*x**2)": "\\lim_{x \\to 0} \\frac{{{a}}x}{{{b}}x^2}"
+      hint: "При x → 0 используй эквивалентности sin(ax) ~ ax и tg(bx) ~ bx."
     - type: value
       prompt: "Введи значение предела"
       expected: "a/b"
-      hint: "При x → 0 используй эквивалентности sin(ax) ~ ax и tg(bx) ~ bx."
+      context: "\\lim_{x \\to 0} \\frac{{{a}}x}{{{b}}x}"
+      hint: "Сократи x в числителе и знаменателе."
   examples:
     - {number: "A-04", params: {a: 5, b: 2}, answer: "5/2"}
 
@@ -29,10 +45,81 @@
   statement: "\\lim_{x \\to 0} \\frac{1 - \\cos({{a}}x)}{x^2}"
   task_text: "Вычисли предел функции"
   checkpoints:
-    - type: value
+    - type: choice
+      prompt: "Какая неопределённость получается при подстановке x → 0?"
+      options: ["0/0", "∞/∞", "∞ − ∞", "1^∞"]
+      correct: ["0/0"]
+      hint: "При x → 0 и 1 − cos(ax), и x² стремятся к 0."
+    - type: choice
+      prompt: "Как преобразуем числитель?"
+      options:
+        - "Замена 1 − cos(t) ~ t²/2"
+        - "Формула 1 − cos(2α) = 2sin²α"
+        - "Деление на старшую степень x"
+        - "Домножение на сопряжённое"
+      correct:
+        - "Замена 1 − cos(t) ~ t²/2"
+        - "Формула 1 − cos(2α) = 2sin²α"
+      branches:
+        "Замена 1 − cos(t) ~ t²/2": equiv
+        "Формула 1 − cos(2α) = 2sin²α": trig
+      hint: "Можно сразу заменить 1 − cos(ax) ~ (ax)²/2 или расписать через 2sin²(ax/2)."
+    - id: equiv
+      type: expr
+      prompt: "Заменим 1 − cos(t) ~ t²/2 при t = ax → 0. Что получится под пределом?"
+      expected: "((a*x)**2/2)/x**2"
+      distractors: ["(a*x**2/2)/x**2", "((a*x)**2)/x**2", "(a*x)/x**2"]
+      labels:
+        "((a*x)**2/2)/x**2": "\\lim_{x \\to 0} \\frac{({{a}}x)^2 / 2}{x^2}"
+        "(a*x**2/2)/x**2": "\\lim_{x \\to 0} \\frac{{{a}}x^2 / 2}{x^2}"
+        "((a*x)**2)/x**2": "\\lim_{x \\to 0} \\frac{({{a}}x)^2}{x^2}"
+        "(a*x)/x**2": "\\lim_{x \\to 0} \\frac{{{a}}x}{x^2}"
+      next: final
+      hint: "В квадрат возводится весь аргумент ax целиком, и не забудь деление на 2."
+    - id: trig
+      type: expr
+      prompt: "Применим формулу 1 − cos(2α) = 2sin²α. Что получится под пределом?"
+      expected: "2*sin(a*x/2)**2/x**2"
+      distractors: ["sin(a*x/2)**2/x**2", "2*sin(a*x/2)/x**2", "2*cos(a*x/2)**2/x**2"]
+      labels:
+        "2*sin(a*x/2)**2/x**2": "\\lim_{x \\to 0} \\frac{2\\sin^2\\left(\\frac{{{a}}x}{2}\\right)}{x^2}"
+        "sin(a*x/2)**2/x**2": "\\lim_{x \\to 0} \\frac{\\sin^2\\left(\\frac{{{a}}x}{2}\\right)}{x^2}"
+        "2*sin(a*x/2)/x**2": "\\lim_{x \\to 0} \\frac{2\\sin\\left(\\frac{{{a}}x}{2}\\right)}{x^2}"
+        "2*cos(a*x/2)**2/x**2": "\\lim_{x \\to 0} \\frac{2\\cos^2\\left(\\frac{{{a}}x}{2}\\right)}{x^2}"
+      next: trig_how
+      hint: "Положи 2α = ax, тогда α = ax/2."
+    - id: trig_how
+      type: choice
+      context: "\\lim_{x \\to 0} \\frac{2\\sin^2\\left(\\frac{{{a}}x}{2}\\right)}{x^2}"
+      prompt: "Как избавимся от синуса?"
+      options:
+        - "Эквивалентность sin(t) ~ t"
+        - "Первый замечательный предел"
+        - "Второй замечательный предел"
+        - "Деление на старшую степень x"
+      correct:
+        - "Эквивалентность sin(t) ~ t"
+        - "Первый замечательный предел"
+      next: trig_eq
+      hint: "При t = ax/2 → 0 используем sin(t) ~ t (или первый замечательный предел)."
+    - id: trig_eq
+      type: expr
+      context: "\\lim_{x \\to 0} \\frac{2\\sin^2\\left(\\frac{{{a}}x}{2}\\right)}{x^2}"
+      prompt: "Заменим sin(t) ~ t при t = ax/2 → 0. Что получится под пределом?"
+      expected: "2*(a*x/2)**2/x**2"
+      distractors: ["2*(a*x)**2/x**2", "(a*x/2)**2/x**2", "2*(a*x/2)/x**2"]
+      labels:
+        "2*(a*x/2)**2/x**2": "\\lim_{x \\to 0} \\frac{2\\left(\\frac{{{a}}x}{2}\\right)^2}{x^2}"
+        "2*(a*x)**2/x**2": "\\lim_{x \\to 0} \\frac{2({{a}}x)^2}{x^2}"
+        "(a*x/2)**2/x**2": "\\lim_{x \\to 0} \\frac{\\left(\\frac{{{a}}x}{2}\\right)^2}{x^2}"
+        "2*(a*x/2)/x**2": "\\lim_{x \\to 0} \\frac{2 \\cdot \\frac{{{a}}x}{2}}{x^2}"
+      next: final
+      hint: "Синус в квадрате — значит и ax/2 возводится в квадрат, множитель 2 остаётся."
+    - id: final
+      type: value
       prompt: "Введи значение предела"
       expected: "a**2/2"
-      hint: "При x → 0 используй эквивалентность 1 − cos(ax) ~ (ax)²/2."
+      hint: "Сократи x² в числителе и знаменателе."
   examples:
     - {number: "A-11", params: {a: 2}, answer: "2"}
 
@@ -46,10 +133,68 @@
   statement: "\\lim_{x \\to 0} \\frac{\\ln(1 + {{a}}x)}{x}"
   task_text: "Вычисли предел функции"
   checkpoints:
-    - type: value
+    - type: choice
+      prompt: "Какая неопределённость получается при подстановке x → 0?"
+      options: ["0/0", "∞/∞", "∞ − ∞", "1^∞"]
+      correct: ["0/0"]
+      hint: "При x → 0 и ln(1 + ax), и x стремятся к 0."
+    - type: choice
+      prompt: "Как поступим с логарифмом?"
+      options:
+        - "Эквивалентность ln(1 + t) ~ t"
+        - "Внести 1/x под логарифм"
+        - "Деление на старшую степень x"
+        - "Домножение на сопряжённое"
+      correct:
+        - "Эквивалентность ln(1 + t) ~ t"
+        - "Внести 1/x под логарифм"
+      branches:
+        "Эквивалентность ln(1 + t) ~ t": equiv
+        "Внести 1/x под логарифм": move_x
+      hint: "Можно заменить ln(1 + ax) ~ ax или внести 1/x в показатель под логарифмом."
+    - id: equiv
+      type: expr
+      prompt: "Заменим числитель на эквивалентное выражение при x → 0. Что получится под пределом?"
+      expected: "a*x/x"
+      distractors: ["(1 + a*x)/x", "x/x", "(a*x)**2/x"]
+      labels:
+        "a*x/x": "\\lim_{x \\to 0} \\frac{{{a}}x}{x}"
+        "(1 + a*x)/x": "\\lim_{x \\to 0} \\frac{1 + {{a}}x}{x}"
+        "x/x": "\\lim_{x \\to 0} \\frac{x}{x}"
+        "(a*x)**2/x": "\\lim_{x \\to 0} \\frac{({{a}}x)^2}{x}"
+      next: final
+      hint: "При x → 0 используй эквивалентность ln(1 + ax) ~ ax."
+    - id: move_x
+      type: expr
+      domain: [0.2, 0.8]
+      prompt: "Внесём 1/x под логарифм. Что получится под пределом?"
+      expected: "log((1 + a*x)**(1/x))"
+      distractors: ["log((1 + a*x)**x)", "log((1 + a*x)/x)", "log(1 + a*x**(1/x))"]
+      labels:
+        "log((1 + a*x)**(1/x))": "\\lim_{x \\to 0} \\ln\\left((1 + {{a}}x)^{1/x}\\right)"
+        "log((1 + a*x)**x)": "\\lim_{x \\to 0} \\ln\\left((1 + {{a}}x)^{x}\\right)"
+        "log((1 + a*x)/x)": "\\lim_{x \\to 0} \\ln\\left(\\frac{1 + {{a}}x}{x}\\right)"
+        "log(1 + a*x**(1/x))": "\\lim_{x \\to 0} \\ln\\left(1 + {{a}}x^{1/x}\\right)"
+      next: move_x_lim
+      hint: "Используй свойство k·ln(u) = ln(uᵏ) при k = 1/x."
+    - id: move_x_lim
+      type: expr
+      context: "\\lim_{x \\to 0} \\ln\\left((1 + {{a}}x)^{1/x}\\right)"
+      prompt: "Применим второй замечательный предел внутри логарифма. Что останется?"
+      expected: "log(E**a)"
+      distractors: ["log(E)", "log(E**(1/a))", "E**a"]
+      labels:
+        "log(E**a)": "\\ln(e^{{{a}}})"
+        "log(E)": "\\ln(e)"
+        "log(E**(1/a))": "\\ln(e^{1/{{a}}})"
+        "E**a": "e^{{{a}}}"
+      next: final
+      hint: "При x → 0 имеем (1 + ax)^(1/x) → e^a, а логарифм непрерывен."
+    - id: final
+      type: value
       prompt: "Введи значение предела"
       expected: "a"
-      hint: "При x → 0 используй эквивалентность ln(1 + ax) ~ ax."
+      hint: "Упрости полученное выражение."
   examples:
     - {number: "A-18", params: {a: 4}, answer: "4"}
 
@@ -63,15 +208,35 @@
   statement: "\\lim_{x \\to 0} \\frac{e^{{{a}}x} - 1}{x}"
   task_text: "Вычисли предел функции"
   checkpoints:
+    - type: choice
+      prompt: "Какая неопределённость получается при подстановке x → 0?"
+      options: ["0/0", "∞/∞", "∞ − ∞", "1^∞"]
+      correct: ["0/0"]
+      hint: "При x → 0 и e^(ax) − 1, и x стремятся к 0."
+    - type: expr
+      prompt: "Заменим числитель на эквивалентное выражение при x → 0. Что получится под пределом?"
+      expected: "a*x/x"
+      distractors: ["x/x", "(a*x)**2/x", "E**(a*x)/x"]
+      labels:
+        "a*x/x": "\\lim_{x \\to 0} \\frac{{{a}}x}{x}"
+        "x/x": "\\lim_{x \\to 0} \\frac{x}{x}"
+        "(a*x)**2/x": "\\lim_{x \\to 0} \\frac{({{a}}x)^2}{x}"
+        "E**(a*x)/x": "\\lim_{x \\to 0} \\frac{e^{{{a}}x}}{x}"
+      hint: "При x → 0 используй эквивалентность e^(ax) − 1 ~ ax."
     - type: value
       prompt: "Введи значение предела"
       expected: "a"
-      hint: "При x → 0 используй эквивалентность e^(ax) − 1 ~ ax."
+      context: "\\lim_{x \\to 0} \\frac{{{a}}x}{x}"
+      hint: "Сократи x в числителе и знаменателе."
   examples:
     - {number: "A-28", params: {a: 3}, answer: "3"}
 
 - id: flim_sinh_sin_01
-  topic: limits.func
+  topic: limits.lhopital
+  extra_topics: ["taylor.apps"]
+  topic_entry:
+    limits.lhopital: lhopital_1
+    taylor.apps: taylor_deg
   source: "Колода B, B2-01"
   difficulty: B
   var: x
@@ -80,15 +245,196 @@
   statement: "\\lim_{x \\to 0} \\frac{e^{{{a}}x} - e^{-{{a}}x} - 2 \\cdot {{a}}x}{x - \\sin x}"
   task_text: "Вычисли предел функции"
   checkpoints:
-    - type: value
+    - type: choice
+      prompt: "Какая неопределённость получается при подстановке x → 0?"
+      options: ["0/0", "∞/∞", "∞ − ∞", "1^∞"]
+      correct: ["0/0"]
+      hint: "При x → 0 и числитель, и знаменатель стремятся к 0."
+    - type: choice
+      prompt: "Каким приёмом раскроем неопределённость 0/0?"
+      options:
+        - "Формула Тейлора"
+        - "Правило Лопиталя"
+        - "Замена на эквивалентные"
+        - "Деление на старшую степень x"
+      correct:
+        - "Формула Тейлора"
+        - "Правило Лопиталя"
+      branches:
+        "Формула Тейлора": taylor_deg
+        "Правило Лопиталя": lhopital_1
+      jev:
+        branch_refs:
+          "Формула Тейлора": "Разложение по формуле Тейлора (Маклорена) до x³"
+          "Правило Лопиталя": "Правило Лопиталя (дифференцирование числителя и знаменателя)"
+      hint: "Здесь оба приёма работают: разложение по формуле Тейлора до x³ или правило Лопиталя."
+    - id: taylor_deg
+      type: choice
+      prompt: "До какой степени x раскладываем числитель и знаменатель?"
+      options: ["До x", "До x²", "До x³", "До x⁴"]
+      correct: ["До x³"]
+      next: taylor_full
+      hint: "Первые ненулевые члены и в числителе, и в знаменателе появляются при x³."
+    - id: taylor_full
+      type: expr
+      prompt: "Выпишем полные разложения до x³. Что получится под пределом?"
+      expected: "(a**3*x**3/3)/(x**3/6)"
+      distractors:
+        - "(a**3*x**3/6)/(x**3/6)"
+        - "(a**3*x**3/3)/(x**3/2)"
+        - "(a**3*x**3)/(x**3/6)"
+      labels:
+        "(a**3*x**3/3)/(x**3/6)": "\\lim_{x \\to 0} \\frac{\\left(1+{{a}}x+\\frac{{{a}}^2 x^2}{2}+\\frac{{{a}}^3 x^3}{6}\\right)-\\left(1-{{a}}x+\\frac{{{a}}^2 x^2}{2}-\\frac{{{a}}^3 x^3}{6}\\right)-2{{a}}x+o(x^3)}{x-\\left(x-\\frac{x^3}{6}\\right)+o(x^3)}"
+        "(a**3*x**3/6)/(x**3/6)": "\\lim_{x \\to 0} \\frac{\\left(1+{{a}}x+\\frac{{{a}}^2 x^2}{2}+\\frac{{{a}}^3 x^3}{6}\\right)-\\left(1+{{a}}x+\\frac{{{a}}^2 x^2}{2}+\\frac{{{a}}^3 x^3}{6}\\right)-2{{a}}x+o(x^3)}{x-\\left(x-\\frac{x^3}{6}\\right)+o(x^3)}"
+        "(a**3*x**3/3)/(x**3/2)": "\\lim_{x \\to 0} \\frac{\\left(1+{{a}}x+\\frac{{{a}}^2 x^2}{2}+\\frac{{{a}}^3 x^3}{6}\\right)-\\left(1-{{a}}x+\\frac{{{a}}^2 x^2}{2}-\\frac{{{a}}^3 x^3}{6}\\right)-2{{a}}x+o(x^3)}{x-\\left(x-\\frac{x^3}{2}\\right)+o(x^3)}"
+        "(a**3*x**3)/(x**3/6)": "\\lim_{x \\to 0} \\frac{\\left(1+{{a}}x+\\frac{{{a}}^2 x^2}{2}+\\frac{{{a}}^3 x^3}{6}\\right)-\\left(1-{{a}}x+\\frac{{{a}}^2 x^2}{2}-\\frac{{{a}}^3 x^3}{6}\\right)-2{{a}}x}{x-\\left(x-\\frac{x^3}{6}\\right)}"
+      next: taylor_main
+      hint: "e^t = 1 + t + t²/2 + t³/6 + o(t³), sin x = x − x³/6 + o(x³)."
+    - id: taylor_main
+      type: expr
+      prompt: "Раскроем скобки и приведём подобные. Что останется под пределом (не теряй o-малое)?"
+      expected: "(a**3*x**3/3)/(x**3/6)"
+      distractors:
+        - "(a**3*x**3/6)/(x**3/6)"
+        - "(a**3*x**3/3)/(x**3/2)"
+        - "(a**3*x**3)/(x**3/6)"
+      labels:
+        "(a**3*x**3/3)/(x**3/6)": "\\lim_{x \\to 0} \\frac{\\frac{{{a}}^3 x^3}{3} + o(x^3)}{\\frac{x^3}{6} + o(x^3)}"
+        "(a**3*x**3/6)/(x**3/6)": "\\lim_{x \\to 0} \\frac{\\frac{{{a}}^3 x^3}{6} + o(x^3)}{\\frac{x^3}{6} + o(x^3)}"
+        "(a**3*x**3/3)/(x**3/2)": "\\lim_{x \\to 0} \\frac{\\frac{{{a}}^3 x^3}{3} + o(x^3)}{\\frac{x^3}{2} + o(x^3)}"
+        "(a**3*x**3)/(x**3/6)": "\\lim_{x \\to 0} \\frac{{{a}}^3 x^3}{\\frac{x^3}{6}}"
+      next: taylor_div
+      hint: "1, x и x² в числителе сокращаются; два члена с x³/6 складываются в x³/3, и остаётся + o(x³)."
+    - id: taylor_div
+      type: expr
+      prompt: "Разделим числитель и знаменатель на x³. Что получится под пределом?"
+      expected: "(a**3/3)/(1/6)"
+      distractors:
+        - "(a**3/6)/(1/6)"
+        - "(a**3/3)/(1/2)"
+        - "(a**3)/(1/6)"
+      labels:
+        "(a**3/3)/(1/6)": "\\lim_{x \\to 0} \\frac{\\frac{{{a}}^3}{3} + o(1)}{\\frac{1}{6} + o(1)}"
+        "(a**3/6)/(1/6)": "\\lim_{x \\to 0} \\frac{\\frac{{{a}}^3}{6} + o(1)}{\\frac{1}{6} + o(1)}"
+        "(a**3/3)/(1/2)": "\\lim_{x \\to 0} \\frac{\\frac{{{a}}^3}{3} + o(1)}{\\frac{1}{2} + o(1)}"
+        "(a**3)/(1/6)": "\\lim_{x \\to 0} \\frac{{{a}}^3 + o(1)}{\\frac{1}{6} + o(1)}"
+      next: final
+      hint: "При делении на x³ величина o(x³) превращается в o(1) → 0."
+    - id: lhopital_1
+      type: expr
+      prompt: "Применим правило Лопиталя один раз. Что получится под пределом?"
+      expected: "(a*E**(a*x) + a*E**(-a*x) - 2*a)/(1 - cos(x))"
+      distractors:
+        - "(a*E**(a*x) - a*E**(-a*x) - 2*a)/(1 - cos(x))"
+        - "(a*E**(a*x) + a*E**(-a*x))/(1 - cos(x))"
+        - "(a*E**(a*x) + a*E**(-a*x) - 2*a)/(1 + cos(x))"
+      labels:
+        "(a*E**(a*x) + a*E**(-a*x) - 2*a)/(1 - cos(x))": "\\lim_{x \\to 0} \\frac{{{a}}e^{{{a}}x} + {{a}}e^{-{{a}}x} - 2{{a}}}{1 - \\cos x}"
+        "(a*E**(a*x) - a*E**(-a*x) - 2*a)/(1 - cos(x))": "\\lim_{x \\to 0} \\frac{{{a}}e^{{{a}}x} - {{a}}e^{-{{a}}x} - 2{{a}}}{1 - \\cos x}"
+        "(a*E**(a*x) + a*E**(-a*x))/(1 - cos(x))": "\\lim_{x \\to 0} \\frac{{{a}}e^{{{a}}x} + {{a}}e^{-{{a}}x}}{1 - \\cos x}"
+        "(a*E**(a*x) + a*E**(-a*x) - 2*a)/(1 + cos(x))": "\\lim_{x \\to 0} \\frac{{{a}}e^{{{a}}x} + {{a}}e^{-{{a}}x} - 2{{a}}}{1 + \\cos x}"
+      next: lhopital_1_check
+      hint: "Продифференцируй отдельно числитель и знаменатель: (e^(−ax))' = −a·e^(−ax), (sin x)' = cos x."
+    - id: lhopital_1_check
+      type: choice
+      context: "\\lim_{x \\to 0} \\frac{{{a}}e^{{{a}}x} + {{a}}e^{-{{a}}x} - 2{{a}}}{1 - \\cos x}"
+      prompt: "Получилась неопределённость или можно сразу дать ответ?"
+      options: ["0/0", "∞/∞", "∞ − ∞", "1^∞", "Можно сразу дать ответ"]
+      correct: ["0/0"]
+      next: lhopital_fork
+      hint: "Подставь x = 0: в числителе a + a − 2a = 0, в знаменателе 1 − 1 = 0."
+    - id: lhopital_fork
+      type: choice
+      context: "\\lim_{x \\to 0} \\frac{{{a}}e^{{{a}}x} + {{a}}e^{-{{a}}x} - 2{{a}}}{1 - \\cos x}"
+      prompt: "Снова 0/0. Что делаем дальше?"
+      options:
+        - "Ещё раз правило Лопиталя"
+        - "Свернуть и эквивалентности"
+        - "Сразу подставить x = 0"
+        - "Деление на старшую степень x"
+      correct:
+        - "Ещё раз правило Лопиталя"
+        - "Свернуть и эквивалентности"
+      branches:
+        "Ещё раз правило Лопиталя": lhopital_2
+        "Свернуть и эквивалентности": lhopital_eq
+      jev:
+        branch_refs:
+          "Ещё раз правило Лопиталя": "Ещё раз применить правило Лопиталя (продифференцировать повторно)"
+          "Свернуть и эквивалентности": "Свернуть числитель в квадрат a(e^(ax/2) − e^(−ax/2))² и заменить на эквивалентные"
+      hint: "Подойдёт повторное правило Лопиталя или свёртывание числителя в a(e^(ax/2) − e^(−ax/2))²."
+    - id: lhopital_eq
+      type: expr
+      prompt: "Свернём числитель как a(e^(ax/2) − e^(−ax/2))² и заменим на эквивалентные. Что получится?"
+      expected: "(a**3*x**2)/(x**2/2)"
+      distractors:
+        - "(a**3*x**2/2)/(x**2/2)"
+        - "(a**3*x**2)/(x**2)"
+        - "(2*a**3*x**2)/(x**2/2)"
+      labels:
+        "(a**3*x**2)/(x**2/2)": "\\lim_{x \\to 0} \\frac{{{a}}^3 x^2}{x^2 / 2}"
+        "(a**3*x**2/2)/(x**2/2)": "\\lim_{x \\to 0} \\frac{{{a}}^3 x^2 / 2}{x^2 / 2}"
+        "(a**3*x**2)/(x**2)": "\\lim_{x \\to 0} \\frac{{{a}}^3 x^2}{x^2}"
+        "(2*a**3*x**2)/(x**2/2)": "\\lim_{x \\to 0} \\frac{2{{a}}^3 x^2}{x^2 / 2}"
+      next: final
+      hint: "При x → 0 имеем e^(ax/2) − e^(−ax/2) ~ ax, а 1 − cos x ~ x²/2."
+    - id: lhopital_2
+      type: expr
+      prompt: "Применим правило Лопиталя второй раз. Что получится под пределом?"
+      expected: "(a**2*E**(a*x) - a**2*E**(-a*x))/sin(x)"
+      distractors:
+        - "(a**2*E**(a*x) + a**2*E**(-a*x))/sin(x)"
+        - "(a**2*E**(a*x) - a**2*E**(-a*x))/(-sin(x))"
+        - "(a**2*E**(a*x) - a**2*E**(-a*x))/cos(x)"
+      labels:
+        "(a**2*E**(a*x) - a**2*E**(-a*x))/sin(x)": "\\lim_{x \\to 0} \\frac{{{a}}^2 e^{{{a}}x} - {{a}}^2 e^{-{{a}}x}}{\\sin x}"
+        "(a**2*E**(a*x) + a**2*E**(-a*x))/sin(x)": "\\lim_{x \\to 0} \\frac{{{a}}^2 e^{{{a}}x} + {{a}}^2 e^{-{{a}}x}}{\\sin x}"
+        "(a**2*E**(a*x) - a**2*E**(-a*x))/(-sin(x))": "\\lim_{x \\to 0} \\frac{{{a}}^2 e^{{{a}}x} - {{a}}^2 e^{-{{a}}x}}{-\\sin x}"
+        "(a**2*E**(a*x) - a**2*E**(-a*x))/cos(x)": "\\lim_{x \\to 0} \\frac{{{a}}^2 e^{{{a}}x} - {{a}}^2 e^{-{{a}}x}}{\\cos x}"
+      next: lhopital_2_check
+      hint: "Константа −2a исчезает, а (−cos x)' = sin x."
+    - id: lhopital_2_check
+      type: choice
+      context: "\\lim_{x \\to 0} \\frac{{{a}}^2 e^{{{a}}x} - {{a}}^2 e^{-{{a}}x}}{\\sin x}"
+      prompt: "Получилась неопределённость или можно сразу дать ответ?"
+      options: ["0/0", "∞/∞", "∞ − ∞", "1^∞", "Можно сразу дать ответ"]
+      correct: ["0/0"]
+      next: lhopital_3
+      hint: "При x = 0 в числителе a² − a² = 0, в знаменателе sin 0 = 0."
+    - id: lhopital_3
+      type: expr
+      prompt: "Применим правило Лопиталя в третий раз. Что получится под пределом?"
+      expected: "(a**3*E**(a*x) + a**3*E**(-a*x))/cos(x)"
+      distractors:
+        - "(a**3*E**(a*x) - a**3*E**(-a*x))/cos(x)"
+        - "(a**3*E**(a*x) + a**3*E**(-a*x))/(-cos(x))"
+        - "(a**3*E**(a*x) + a**3*E**(-a*x))/sin(x)"
+      labels:
+        "(a**3*E**(a*x) + a**3*E**(-a*x))/cos(x)": "\\lim_{x \\to 0} \\frac{{{a}}^3 e^{{{a}}x} + {{a}}^3 e^{-{{a}}x}}{\\cos x}"
+        "(a**3*E**(a*x) - a**3*E**(-a*x))/cos(x)": "\\lim_{x \\to 0} \\frac{{{a}}^3 e^{{{a}}x} - {{a}}^3 e^{-{{a}}x}}{\\cos x}"
+        "(a**3*E**(a*x) + a**3*E**(-a*x))/(-cos(x))": "\\lim_{x \\to 0} \\frac{{{a}}^3 e^{{{a}}x} + {{a}}^3 e^{-{{a}}x}}{-\\cos x}"
+        "(a**3*E**(a*x) + a**3*E**(-a*x))/sin(x)": "\\lim_{x \\to 0} \\frac{{{a}}^3 e^{{{a}}x} + {{a}}^3 e^{-{{a}}x}}{\\sin x}"
+      next: lhopital_3_check
+      hint: "Производная от sin x равна cos x, а от −a²e^(−ax) равна +a³e^(−ax)."
+    - id: lhopital_3_check
+      type: choice
+      context: "\\lim_{x \\to 0} \\frac{{{a}}^3 e^{{{a}}x} + {{a}}^3 e^{-{{a}}x}}{\\cos x}"
+      prompt: "Получилась неопределённость или можно сразу дать ответ?"
+      options: ["0/0", "∞/∞", "∞ − ∞", "1^∞", "Можно сразу дать ответ"]
+      correct: ["Можно сразу дать ответ"]
+      next: final
+      hint: "При x = 0 знаменатель cos 0 = 1 ≠ 0 — неопределённость исчезла!"
+    - id: final
+      type: value
       prompt: "Введи значение предела"
       expected: "2*a**3"
-      hint: "Разложи числитель и знаменатель по формуле Тейлора до x³ (или примени Лопиталя)."
+      hint: "Упрости полученное выражение (при необходимости подставь x = 0)."
   examples:
     - {number: "B2-01", params: {a: 1}, answer: "2"}
 
 - id: flim_sinc_pow_01
-  topic: limits.func
+  topic: taylor.apps
+  extra_topics: ["limits.lhopital"]
   source: "Колода B, B2-02"
   difficulty: B
   var: x
@@ -107,7 +453,8 @@
     - {number: "B2-02", params: {a: 1}, answer: "exp(-1/6)"}
 
 - id: flim_cos_exp_01
-  topic: limits.func
+  topic: taylor.apps
+  extra_topics: ["limits.lhopital"]
   source: "Колода B, B2-03"
   difficulty: B
   var: x
@@ -133,10 +480,58 @@
   statement: "\\lim_{x \\to +\\infty} {{a}}x\\left(\\frac{\\pi}{2} - \\mathrm{arctg}\\, x\\right)"
   task_text: "Вычисли предел функции"
   checkpoints:
-    - type: value
+    - id: func_type
+      type: choice
+      prompt: "Какая неопределённость получается при x → +∞?"
+      options: ["∞ · 0", "0/0", "∞/∞", "∞ − ∞"]
+      correct: ["∞ · 0"]
+      hint: "При x → +∞ имеем ax → +∞, а arctg(x) → π/2, поэтому скобка стремится к 0."
+    - id: func_method
+      type: choice
+      prompt: "Как преобразуем выражение в скобках?"
+      options:
+        - "π/2 − arctg x = arctg(1/x)"
+        - "Замена arctg x ~ x"
+        - "Деление на старшую степень x"
+        - "Домножение на сопряжённое"
+      correct: ["π/2 − arctg x = arctg(1/x)"]
+      jev:
+        reference: "Использовать тождество π/2 − arctg(x) = arctg(1/x) при x > 0 (или arcctg x = arctg(1/x))"
+        out_of_scope: "Правило Лопиталя (переписать в виде дроби 0/0 и продифференцировать) или формула Тейлора / асимптотика на бесконечности"
+        out_of_scope_reply: "Метод верный, но здесь решаем базовыми приёмами — без Лопиталя и Тейлора."
+      next: func_id
+      hint: "При x > 0 выполняется π/2 − arctg(x) = arcctg(x) = arctg(1/x)."
+    - id: func_id
+      type: expr
+      domain: [0.5, 2.0]
+      prompt: "Применим тождество π/2 − arctg(x) = arctg(1/x) при x > 0. Что получится под пределом?"
+      expected: "a*x*atan(1/x)"
+      distractors: ["a*x*atan(x)", "a*atan(1/x)", "a*x/atan(1/x)"]
+      labels:
+        "a*x*atan(1/x)": "\\lim_{x \\to +\\infty} {{a}}x\\,\\mathrm{arctg}\\frac{1}{x}"
+        "a*x*atan(x)": "\\lim_{x \\to +\\infty} {{a}}x\\,\\mathrm{arctg}\\, x"
+        "a*atan(1/x)": "\\lim_{x \\to +\\infty} {{a}}\\,\\mathrm{arctg}\\frac{1}{x}"
+        "a*x/atan(1/x)": "\\lim_{x \\to +\\infty} \\frac{{{a}}x}{\\mathrm{arctg}(1/x)}"
+      next: func_eq
+      hint: "Замени только скобку π/2 − arctg(x) на arctg(1/x), множитель ax остаётся."
+    - id: func_eq
+      type: expr
+      domain: [0.5, 2.0]
+      prompt: "При x → +∞ имеем 1/x → 0, заменим arctg(1/x) ~ 1/x. Что получится?"
+      expected: "a*x*(1/x)"
+      distractors: ["a*x*x", "a*(1/x)", "a*x*(pi/2)"]
+      labels:
+        "a*x*(1/x)": "\\lim_{x \\to +\\infty} {{a}}x \\cdot \\frac{1}{x}"
+        "a*x*x": "\\lim_{x \\to +\\infty} {{a}}x \\cdot x"
+        "a*(1/x)": "\\lim_{x \\to +\\infty} {{a}} \\cdot \\frac{1}{x}"
+        "a*x*(pi/2)": "\\lim_{x \\to +\\infty} {{a}}x \\cdot \\frac{\\pi}{2}"
+      next: final
+      hint: "Используй эквивалентность arctg(t) ~ t при t = 1/x → 0."
+    - id: final
+      type: value
       prompt: "Введи значение предела"
       expected: "a"
-      hint: "Используй π/2 − arctg(x) = arctg(1/x) при x > 0 и замену t = 1/x → 0+."
+      hint: "Вычисли полученный предел."
   examples:
     - {number: "B2-04", params: {a: 1}, answer: "1"}
 
@@ -151,10 +546,42 @@
   statement: "\\lim_{x \\to 0} \\frac{1 - \\cos({{a}}x)}{x \\sin({{b}}x)}"
   task_text: "Вычисли предел функции"
   checkpoints:
+    - type: choice
+      prompt: "Какая неопределённость получается при подстановке x → 0?"
+      options: ["0/0", "∞/∞", "∞ − ∞", "1^∞"]
+      correct: ["0/0"]
+      hint: "При x → 0 и 1 − cos(ax), и x·sin(bx) стремятся к 0."
+    - type: choice
+      prompt: "Каким приёмом раскроем неопределённость 0/0?"
+      options:
+        - "Замена на эквивалентные"
+        - "Деление на старшую степень x"
+        - "Домножение на сопряжённое"
+        - "Второй замечательный предел"
+      correct: ["Замена на эквивалентные"]
+      jev:
+        reference: "Замена на эквивалентные при x → 0: 1 − cos(ax) ~ (ax)²/2 и sin(bx) ~ bx (или формула 1 − cos(ax) = 2sin²(ax/2))"
+        out_of_scope: "Правило Лопиталя или формула Тейлора / Маклорена"
+        out_of_scope_reply: "Метод верный, но здесь решаем базовыми приёмами — без Лопиталя и Тейлора."
+      hint: "Замени 1 − cos(ax) ~ (ax)²/2 и sin(bx) ~ bx при x → 0."
+    - type: expr
+      prompt: "Заменим числитель и sin(bx) на эквивалентные при x → 0. Что получится под пределом?"
+      expected: "((a*x)**2/2)/(x*b*x)"
+      distractors:
+        - "(a*x**2/2)/(x*b*x)"
+        - "((a*x)**2)/(x*b*x)"
+        - "((a*x)**2/2)/(b*x)"
+      labels:
+        "((a*x)**2/2)/(x*b*x)": "\\lim_{x \\to 0} \\frac{({{a}}x)^2 / 2}{x \\cdot {{b}}x}"
+        "(a*x**2/2)/(x*b*x)": "\\lim_{x \\to 0} \\frac{{{a}}x^2 / 2}{x \\cdot {{b}}x}"
+        "((a*x)**2)/(x*b*x)": "\\lim_{x \\to 0} \\frac{({{a}}x)^2}{x \\cdot {{b}}x}"
+        "((a*x)**2/2)/(b*x)": "\\lim_{x \\to 0} \\frac{({{a}}x)^2 / 2}{{{b}}x}"
+      hint: "В квадрат возводится весь аргумент ax, деление на 2 остаётся, а множитель x в знаменателе не теряем."
     - type: value
       prompt: "Введи значение предела"
       expected: "a**2/(2*b)"
-      hint: "Замени 1 − cos(ax) ~ a²x²/2 и sin(bx) ~ bx при x → 0."
+      context: "\\lim_{x \\to 0} \\frac{({{a}}x)^2 / 2}{x \\cdot {{b}}x}"
+      hint: "Сократи x² в числителе и знаменателе."
   examples:
     - {number: "B2-05", params: {a: 3, b: 2}, answer: "9/4"}
 
@@ -170,10 +597,141 @@
   statement: "\\lim_{x \\to 0} \\frac{{{a}}^x - {{b}}^x}{x}"
   task_text: "Вычисли предел функции"
   checkpoints:
-    - type: value
+    - type: choice
+      prompt: "Какая неопределённость получается при подстановке x → 0?"
+      options: ["0/0", "∞/∞", "∞ − ∞", "1^∞"]
+      correct: ["0/0"]
+      hint: "При x → 0 имеем a^x → 1 и b^x → 1, знаменатель тоже → 0."
+    - type: choice
+      prompt: "Каким приёмом раскроем неопределённость 0/0?"
+      options:
+        - "Прибавить и вычесть 1"
+        - "Вынести b^x за скобку"
+        - "Деление на старшую степень x"
+        - "Домножение на сопряжённое"
+      correct:
+        - "Прибавить и вычесть 1"
+        - "Вынести b^x за скобку"
+      branches:
+        "Прибавить и вычесть 1": add_one
+        "Вынести b^x за скобку": factor_b
+      jev:
+        branch_refs:
+          "Прибавить и вычесть 1": "Вычесть и прибавить 1 в числителе, разбив на (a^x − 1)/x − (b^x − 1)/x"
+          "Вынести b^x за скобку": "Вынести b^x (или a^x) за скобку в числителе: b^x·((a/b)^x − 1)/x"
+        out_of_scope: "Правило Лопиталя или формула Тейлора / Маклорена"
+        out_of_scope_reply: "Метод верный, но здесь решаем базовыми приёмами — без Лопиталя и Тейлора."
+      hint: "Можно вычесть и прибавить 1 в числителе либо вынести b^x за скобку."
+    - id: add_one
+      type: expr
+      prompt: "Вычтем и прибавим 1 в числителе и разобьём на разность дробей. Что получится под пределом?"
+      expected: "(a**x - 1)/x - (b**x - 1)/x"
+      distractors:
+        - "(a**x - 1)/x + (b**x - 1)/x"
+        - "(a**x - 1)/x - (b**x + 1)/x"
+        - "(a**x - 1)/x - b**x/x"
+      labels:
+        "(a**x - 1)/x - (b**x - 1)/x": "\\lim_{x \\to 0} \\left(\\frac{{{a}}^x - 1}{x} - \\frac{{{b}}^x - 1}{x}\\right)"
+        "(a**x - 1)/x + (b**x - 1)/x": "\\lim_{x \\to 0} \\left(\\frac{{{a}}^x - 1}{x} + \\frac{{{b}}^x - 1}{x}\\right)"
+        "(a**x - 1)/x - (b**x + 1)/x": "\\lim_{x \\to 0} \\left(\\frac{{{a}}^x - 1}{x} - \\frac{{{b}}^x + 1}{x}\\right)"
+        "(a**x - 1)/x - b**x/x": "\\lim_{x \\to 0} \\left(\\frac{{{a}}^x - 1}{x} - \\frac{{{b}}^x}{x}\\right)"
+      next: split_lim
+      hint: "a^x − b^x = (a^x − 1) − (b^x − 1)."
+    - id: split_lim
+      type: expr
+      prompt: "Разобьём предел разности на разность пределов (оба конечны). Что получится?"
+      expected: "(a**x - 1)/x - (b**x - 1)/x"
+      distractors:
+        - "(a**x - 1)/x + (b**x - 1)/x"
+        - "((a**x - 1)/x)/((b**x - 1)/x)"
+        - "(a**x - 1)/x - b**x/x"
+      labels:
+        "(a**x - 1)/x - (b**x - 1)/x": "\\lim_{x \\to 0} \\frac{{{a}}^x - 1}{x} - \\lim_{x \\to 0} \\frac{{{b}}^x - 1}{x}"
+        "(a**x - 1)/x + (b**x - 1)/x": "\\lim_{x \\to 0} \\frac{{{a}}^x - 1}{x} + \\lim_{x \\to 0} \\frac{{{b}}^x - 1}{x}"
+        "((a**x - 1)/x)/((b**x - 1)/x)": "\\frac{\\lim_{x \\to 0} \\frac{{{a}}^x - 1}{x}}{\\lim_{x \\to 0} \\frac{{{b}}^x - 1}{x}}"
+        "(a**x - 1)/x - b**x/x": "\\lim_{x \\to 0} \\frac{{{a}}^x - 1}{x} - \\lim_{x \\to 0} \\frac{{{b}}^x}{x}"
+      next: equiv_add
+      hint: "Если оба предела существуют и конечны, предел разности равен разности пределов."
+    - id: equiv_add
+      type: choice
+      prompt: "Какую эквивалентность применим в каждом пределе при x → 0?"
+      options:
+        - "k^x − 1 ~ x·ln(k)"
+        - "ln(1 + x) ~ x"
+        - "(1 + x)^k − 1 ~ kx"
+        - "1 − cos(x) ~ x²/2"
+      correct: ["k^x − 1 ~ x·ln(k)"]
+      jev:
+        reference: "Эквивалентность k^x − 1 ~ x·ln(k) при x → 0 (или показательная a^x − 1 ~ x·ln a, b^x − 1 ~ x·ln b)"
+        out_of_scope: "Правило Лопиталя или формула Тейлора / Маклорена"
+        out_of_scope_reply: "Метод верный, но здесь решаем базовыми приёмами — без Лопиталя и Тейлора."
+      next: after_eq
+      hint: "Для показательной функции при x → 0 имеем k^x − 1 = e^(x ln k) − 1 ~ x·ln k."
+    - id: after_eq
+      type: expr
+      prompt: "Применим k^x − 1 ~ x·ln(k) и сократим x. Что получится?"
+      expected: "log(a) - log(b)"
+      distractors: ["log(a) + log(b)", "a - b", "log(a)/log(b)"]
+      labels:
+        "log(a) - log(b)": "\\ln {{a}} - \\ln {{b}}"
+        "log(a) + log(b)": "\\ln {{a}} + \\ln {{b}}"
+        "a - b": "{{a}} - {{b}}"
+        "log(a)/log(b)": "\\frac{\\ln {{a}}}{\\ln {{b}}}"
+      next: final
+      hint: "В первом пределе получится ln(a), во втором — ln(b)."
+    - id: factor_b
+      type: expr
+      domain: [0.2, 0.8]
+      prompt: "Вынесем b^x за скобку в числителе. Что получится под пределом?"
+      expected: "b**x*((a/b)**x - 1)/x"
+      distractors:
+        - "b**x*((a/b)**x + 1)/x"
+        - "b**x*(a**x - 1)/x"
+        - "((a/b)**x - 1)/x"
+      labels:
+        "b**x*((a/b)**x - 1)/x": "\\lim_{x \\to 0} {{b}}^x \\cdot \\frac{\\left(\\frac{{{a}}}{{{b}}}\\right)^x - 1}{x}"
+        "b**x*((a/b)**x + 1)/x": "\\lim_{x \\to 0} {{b}}^x \\cdot \\frac{\\left(\\frac{{{a}}}{{{b}}}\\right)^x + 1}{x}"
+        "b**x*(a**x - 1)/x": "\\lim_{x \\to 0} {{b}}^x \\cdot \\frac{{{a}}^x - 1}{x}"
+        "((a/b)**x - 1)/x": "\\lim_{x \\to 0} \\frac{\\left(\\frac{{{a}}}{{{b}}}\\right)^x - 1}{x}"
+      next: factor_b_eq
+      hint: "a^x / b^x = (a/b)^x, а множитель b^x не теряем."
+    - id: factor_b_eq
+      type: choice
+      context: "\\lim_{x \\to 0} {{b}}^x \\cdot \\frac{\\left(\\frac{{{a}}}{{{b}}}\\right)^x - 1}{x}"
+      prompt: "При x → 0 имеем b^x → 1. Какую эквивалентность применим к числителю?"
+      options:
+        - "k^x − 1 ~ x·ln(k)"
+        - "ln(1 + x) ~ x"
+        - "(1 + x)^k − 1 ~ kx"
+        - "1 − cos(x) ~ x²/2"
+      correct: ["k^x − 1 ~ x·ln(k)"]
+      jev:
+        reference: "Эквивалентность k^x − 1 ~ x·ln(k) при x → 0 (при k = a/b)"
+        out_of_scope: "Правило Лопиталя или формула Тейлора / Маклорена"
+        out_of_scope_reply: "Метод верный, но здесь решаем базовыми приёмами — без Лопиталя и Тейлора."
+      next: factor_b_after
+      hint: "Положи k = a/b и примени k^x − 1 ~ x·ln(k) при x → 0."
+    - id: factor_b_after
+      type: expr
+      domain: [0.2, 0.8]
+      prompt: "Заменим (a/b)^x − 1 ~ x·ln(a/b). Что получится под пределом?"
+      expected: "b**x*x*log(a/b)/x"
+      distractors:
+        - "b**x*log(a/b)/x"
+        - "b**x*x*(a/b)/x"
+        - "b**x*x*log(a*b)/x"
+      labels:
+        "b**x*x*log(a/b)/x": "\\lim_{x \\to 0} {{b}}^x \\cdot \\frac{x\\ln\\frac{{{a}}}{{{b}}}}{x}"
+        "b**x*log(a/b)/x": "\\lim_{x \\to 0} {{b}}^x \\cdot \\frac{\\ln\\frac{{{a}}}{{{b}}}}{x}"
+        "b**x*x*(a/b)/x": "\\lim_{x \\to 0} {{b}}^x \\cdot \\frac{x \\cdot \\frac{{{a}}}{{{b}}}}{x}"
+        "b**x*x*log(a*b)/x": "\\lim_{x \\to 0} {{b}}^x \\cdot \\frac{x\\ln({{a}}\\cdot{{b}})}{x}"
+      next: final
+      hint: "В числителе появляется x·ln(a/b), дальше сократи x и подставь b^0 = 1."
+    - id: final
+      type: value
       prompt: "Введи значение предела"
       expected: "log(a/b)"
-      hint: "Вычти и прибавь 1 в числителе: (a^x − 1)/x − (b^x − 1)/x → ln(a) − ln(b)."
+      hint: "Упрости полученное выражение (при необходимости используй ln(a) − ln(b) = ln(a/b))."
   examples:
     - {number: "B2-06", params: {a: 3, b: 2}, answer: "log(3/2)"}
 
@@ -187,10 +745,98 @@
   statement: "\\lim_{x \\to 0+} \\left(1 + {{a}}\\,\\mathrm{tg}^2\\sqrt{x}\\right)^{1/x}"
   task_text: "Вычисли предел функции"
   checkpoints:
-    - type: value
+    - type: choice
+      prompt: "Какая неопределённость получается при x → 0+?"
+      options: ["1^∞", "0/0", "∞/∞", "∞ − ∞"]
+      correct: ["1^∞"]
+      hint: "При x → 0+ основание стремится к 1, а показатель 1/x → +∞."
+    - type: choice
+      prompt: "Каким способом раскроем неопределённость 1^∞?"
+      options:
+        - "Второй замечательный предел"
+        - "Переход к e^(b·ln a)"
+        - "Деление на старшую степень x"
+        - "Домножение на сопряжённое"
+      correct:
+        - "Второй замечательный предел"
+        - "Переход к e^(b·ln a)"
+      branches:
+        "Второй замечательный предел": second
+        "Переход к e^(b·ln a)": exp_ln
+      jev:
+        branch_refs:
+          "Второй замечательный предел": "Выделить второй замечательный предел ((1 + α)^(1/α))^k"
+          "Переход к e^(b·ln a)": "Перейти к записи e^(b·ln a) и заменить ln(1 + α) ~ α"
+        out_of_scope: "Правило Лопиталя или формула Тейлора / Маклорена"
+        out_of_scope_reply: "Метод верный, но здесь решаем базовыми приёмами — без Лопиталя и Тейлора."
+      hint: "Для 1^∞ подойдёт второй замечательный предел или запись e^(b·ln a)."
+    - id: second
+      type: expr
+      domain: [0.1, 0.8]
+      prompt: "Выделим второй замечательный предел: e^(lim α·b). Что получится?"
+      expected: "a*tan(sqrt(x))**2/x"
+      distractors:
+        - "a*tan(sqrt(x))/x"
+        - "2*a*tan(sqrt(x))**2/x"
+        - "a*x*tan(sqrt(x))**2"
+      labels:
+        "a*tan(sqrt(x))**2/x": "e^{\\lim_{x \\to 0+} \\frac{{{a}}\\,\\mathrm{tg}^2\\sqrt{x}}{x}}"
+        "a*tan(sqrt(x))/x": "e^{\\lim_{x \\to 0+} \\frac{{{a}}\\,\\mathrm{tg}\\sqrt{x}}{x}}"
+        "2*a*tan(sqrt(x))**2/x": "e^{\\lim_{x \\to 0+} \\frac{2{{a}}\\,\\mathrm{tg}^2\\sqrt{x}}{x}}"
+        "a*x*tan(sqrt(x))**2": "e^{\\lim_{x \\to 0+} {{a}}x\\,\\mathrm{tg}^2\\sqrt{x}}"
+      next: equiv_tg
+      hint: "Здесь α = a·tg²(√x), а b = 1/x."
+    - id: exp_ln
+      type: expr
+      domain: [0.1, 0.8]
+      prompt: "Перейдём к e^(lim b·ln(1 + α)). Что получится?"
+      expected: "(1/x)*log(1 + a*tan(sqrt(x))**2)"
+      distractors:
+        - "x*log(1 + a*tan(sqrt(x))**2)"
+        - "(1/x)*log(a*tan(sqrt(x))**2)"
+        - "(1/x)*log(1 + a*tan(sqrt(x)))"
+      labels:
+        "(1/x)*log(1 + a*tan(sqrt(x))**2)": "e^{\\lim_{x \\to 0+} \\frac{1}{x}\\ln\\left(1 + {{a}}\\,\\mathrm{tg}^2\\sqrt{x}\\right)}"
+        "x*log(1 + a*tan(sqrt(x))**2)": "e^{\\lim_{x \\to 0+} x\\ln\\left(1 + {{a}}\\,\\mathrm{tg}^2\\sqrt{x}\\right)}"
+        "(1/x)*log(a*tan(sqrt(x))**2)": "e^{\\lim_{x \\to 0+} \\frac{1}{x}\\ln\\left({{a}}\\,\\mathrm{tg}^2\\sqrt{x}\\right)}"
+        "(1/x)*log(1 + a*tan(sqrt(x)))": "e^{\\lim_{x \\to 0+} \\frac{1}{x}\\ln\\left(1 + {{a}}\\,\\mathrm{tg}\\sqrt{x}\\right)}"
+      next: exp_ln_eq
+      hint: "Показатель 1/x спускается перед логарифмом."
+    - id: exp_ln_eq
+      type: expr
+      domain: [0.1, 0.8]
+      prompt: "Заменим ln(1 + α) ~ α при α → 0. Что получится?"
+      expected: "a*tan(sqrt(x))**2/x"
+      distractors:
+        - "a*tan(sqrt(x))/x"
+        - "(1 + a*tan(sqrt(x))**2)/x"
+        - "2*a*tan(sqrt(x))**2/x"
+      labels:
+        "a*tan(sqrt(x))**2/x": "e^{\\lim_{x \\to 0+} \\frac{{{a}}\\,\\mathrm{tg}^2\\sqrt{x}}{x}}"
+        "a*tan(sqrt(x))/x": "e^{\\lim_{x \\to 0+} \\frac{{{a}}\\,\\mathrm{tg}\\sqrt{x}}{x}}"
+        "(1 + a*tan(sqrt(x))**2)/x": "e^{\\lim_{x \\to 0+} \\frac{1 + {{a}}\\,\\mathrm{tg}^2\\sqrt{x}}{x}}"
+        "2*a*tan(sqrt(x))**2/x": "e^{\\lim_{x \\to 0+} \\frac{2{{a}}\\,\\mathrm{tg}^2\\sqrt{x}}{x}}"
+      next: equiv_tg
+      hint: "Единица внутри логарифма уходит: ln(1 + a·tg²√x) ~ a·tg²√x."
+    - id: equiv_tg
+      type: expr
+      domain: [0.1, 0.8]
+      prompt: "Заменим tg(√x) ~ √x при x → 0+. Что получится?"
+      expected: "a*x/x"
+      distractors: ["a*sqrt(x)/x", "a*x**2/x", "2*a*x/x"]
+      labels:
+        "a*x/x": "e^{\\lim_{x \\to 0+} \\frac{{{a}}x}{x}}"
+        "a*sqrt(x)/x": "e^{\\lim_{x \\to 0+} \\frac{{{a}}\\sqrt{x}}{x}}"
+        "a*x**2/x": "e^{\\lim_{x \\to 0+} \\frac{{{a}}x^2}{x}}"
+        "2*a*x/x": "e^{\\lim_{x \\to 0+} \\frac{2{{a}}x}{x}}"
+      next: final
+      hint: "tg²(√x) ~ (√x)² = x при x → 0+."
+    - id: final
+      type: value
       prompt: "Введи значение предела"
       expected: "E**a"
-      hint: "При x → 0+ имеем tg²(√x) ~ x, дальше второй замечательный предел."
+      context: "e^{\\lim_{x \\to 0+} \\frac{{{a}}x}{x}}"
+      hint: "Сократи x в показателе степени e."
   examples:
     - {number: "B2-07", params: {a: 1}, answer: "E"}
 
@@ -206,10 +852,57 @@
   statement: "\\lim_{x \\to 0} \\frac{\\ln(\\cos({{a}}x))}{\\ln(\\cos({{b}}x))}"
   task_text: "Вычисли предел функции"
   checkpoints:
+    - type: choice
+      prompt: "Какая неопределённость получается при подстановке x → 0?"
+      options: ["0/0", "∞/∞", "∞ − ∞", "1^∞"]
+      correct: ["0/0"]
+      hint: "При x → 0 имеем cos(kx) → 1, а ln(1) = 0."
+    - type: choice
+      prompt: "Как подготовим ln(cos(kx)) к эквивалентности ln(1 + α) ~ α?"
+      options:
+        - "Прибавить и вычесть 1"
+        - "Внести степень под логарифм"
+        - "Деление на старшую степень x"
+        - "Домножение на сопряжённое"
+      correct: ["Прибавить и вычесть 1"]
+      jev:
+        reference: "Прибавить и вычесть 1 под логарифмом: cos(kx) = 1 + (cos(kx) − 1), затем ln(1 + α) ~ α"
+        out_of_scope: "Правило Лопиталя или формула Тейлора / Маклорена"
+        out_of_scope_reply: "Метод верный, но здесь решаем базовыми приёмами — без Лопиталя и Тейлора."
+      hint: "Представь cos(kx) как 1 + (cos(kx) − 1), чтобы применить ln(1 + α) ~ α."
+    - type: expr
+      domain: [0.1, 0.25]
+      prompt: "Запишем cos(kx) = 1 + (cos(kx) − 1) и применим ln(1 + α) ~ α. Что получится под пределом?"
+      expected: "(cos(a*x) - 1)/(cos(b*x) - 1)"
+      distractors:
+        - "(cos(a*x) + 1)/(cos(b*x) + 1)"
+        - "cos(a*x)/cos(b*x)"
+        - "(cos(a*x) - 1)/cos(b*x)"
+      labels:
+        "(cos(a*x) - 1)/(cos(b*x) - 1)": "\\lim_{x \\to 0} \\frac{\\cos({{a}}x) - 1}{\\cos({{b}}x) - 1}"
+        "(cos(a*x) + 1)/(cos(b*x) + 1)": "\\lim_{x \\to 0} \\frac{\\cos({{a}}x) + 1}{\\cos({{b}}x) + 1}"
+        "cos(a*x)/cos(b*x)": "\\lim_{x \\to 0} \\frac{\\cos({{a}}x)}{\\cos({{b}}x)}"
+        "(cos(a*x) - 1)/cos(b*x)": "\\lim_{x \\to 0} \\frac{\\cos({{a}}x) - 1}{\\cos({{b}}x)}"
+      hint: "При x → 0 имеем α = cos(kx) − 1 → 0, поэтому ln(1 + α) ~ cos(kx) − 1."
+    - type: expr
+      domain: [0.1, 0.5]
+      prompt: "Заменим 1 − cos(kx) ~ (kx)²/2 (минусы сокращаются). Что получится под пределом?"
+      expected: "((a*x)**2/2)/((b*x)**2/2)"
+      distractors:
+        - "(a*x**2/2)/((b*x)**2/2)"
+        - "((a*x)**2/2)/(b*x**2/2)"
+        - "(a*x)/(b*x)"
+      labels:
+        "((a*x)**2/2)/((b*x)**2/2)": "\\lim_{x \\to 0} \\frac{({{a}}x)^2 / 2}{({{b}}x)^2 / 2}"
+        "(a*x**2/2)/((b*x)**2/2)": "\\lim_{x \\to 0} \\frac{{{a}}x^2 / 2}{({{b}}x)^2 / 2}"
+        "((a*x)**2/2)/(b*x**2/2)": "\\lim_{x \\to 0} \\frac{({{a}}x)^2 / 2}{{{b}}x^2 / 2}"
+        "(a*x)/(b*x)": "\\lim_{x \\to 0} \\frac{{{a}}x}{{{b}}x}"
+      hint: "В квадрат возводится весь аргумент kx целиком — и в числителе, и в знаменателе."
     - type: value
       prompt: "Введи значение предела"
       expected: "a**2/b**2"
-      hint: "Используй ln(cos(kx)) = ln(1 − (1 − cos(kx))) ~ −k²x²/2."
+      context: "\\lim_{x \\to 0} \\frac{({{a}}x)^2 / 2}{({{b}}x)^2 / 2}"
+      hint: "Сократи x² и 1/2 в числителе и знаменателе."
   examples:
     - {number: "B2-08", params: {a: 2, b: 3}, answer: "4/9"}
 

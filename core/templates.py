@@ -12,7 +12,7 @@ CHECKPOINT_TYPES = {"choice", "expr", "transformed_integrand", "antiderivative",
 DIFFICULTIES = {"A", "B", "C"}
 DEFAULT_DOMAIN = (-3.0, 3.0)
 
-TOP_KEYS = {"id", "topic", "source", "difficulty", "var", "params", "constraints",
+TOP_KEYS = {"id", "topic", "extra_topics", "topic_entry", "source", "difficulty", "var", "params", "constraints",
             "integrand", "statement", "checkpoints", "blitz_method", "method_alternatives", "examples",
             "limit", "ratio", "product", "diff", "power", "reduce", "reduce_other", "steps", "value", "group",
             "analysis", "task_text", "direct"}
@@ -143,6 +143,8 @@ class Template:
     task_text: str | None = None                 # текст задания («Вычисли предел последовательности»)
     steps: bool | None = None                    # явный флаг режима «По шагам» (для общих шаблонов)
     direct: bool | None = None                   # явный флаг режима «Сразу ответ» (для общих шаблонов)
+    extra_topics: tuple[str, ...] = ()           # доп. темы, в которых показывается этот же шаблон
+    topic_entry: dict[str, str] = field(default_factory=dict)  # тема → id чекпоинта входа в «По шагам»
 
 
 # --- валидация --------------------------------------------------------------
@@ -521,6 +523,33 @@ def parse_template(raw: dict, source: str = "<dict>") -> Template:
     if group is not None and not (isinstance(group, str) and group.strip()):
         fail("group: ожидалось имя группы (строка)")
 
+    primary_topic = str(raw["topic"])
+    raw_extra = raw.get("extra_topics") or []
+    if not isinstance(raw_extra, list) or not all(isinstance(t, str) and t.strip() for t in raw_extra):
+        fail("extra_topics: ожидался список непустых строк")
+    extra_topics = tuple(t.strip() for t in raw_extra)
+    if len(set(extra_topics)) != len(extra_topics):
+        fail("extra_topics: есть дубликаты")
+    if primary_topic in extra_topics:
+        fail(f"extra_topics: дублирует основную тему «{primary_topic}»")
+    allowed_topics = {primary_topic, *extra_topics}
+
+    raw_entry = raw.get("topic_entry") or {}
+    if not isinstance(raw_entry, dict):
+        fail("topic_entry: ожидался словарь {тема: id_шага}")
+    cp_ids = {cp.id for cp in cps if cp.id}
+    topic_entry: dict[str, str] = {}
+    for k, v in raw_entry.items():
+        sk = str(k).strip()
+        if sk not in allowed_topics:
+            fail(f"topic_entry: тема «{sk}» отсутствует в topic/extra_topics")
+        if not isinstance(v, str) or not v.strip():
+            fail(f"topic_entry[«{sk}»]: ожидалась непустая строка id шага")
+        sv = v.strip()
+        if sv not in cp_ids:
+            fail(f"topic_entry[«{sk}»]: шаг с id «{sv}» не найден в checkpoints")
+        topic_entry[sk] = sv
+
     examples = []
     raw_ex = raw.get("examples", [])
     if not isinstance(raw_ex, list):
@@ -563,6 +592,8 @@ def parse_template(raw: dict, source: str = "<dict>") -> Template:
         task_text=raw.get("task_text"),
         steps=raw.get("steps") if is_generic else None,
         direct=raw.get("direct") if is_generic else None,
+        extra_topics=extra_topics,
+        topic_entry=topic_entry,
     )
 
 

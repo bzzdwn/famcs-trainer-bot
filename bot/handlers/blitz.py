@@ -153,9 +153,11 @@ async def finish(chat_id: int, db: DB):
     else:
         lines.append("Без ошибок! 🔥")
     t, sec = int(st.run.time_limit), st.section
-    kb = InlineKeyboardMarkup(inline_keyboard=[[
-        InlineKeyboardButton(text=f"Ещё блиц · {t} с", callback_data=f"bt:{t}:{sec}"),
-        InlineKeyboardButton(text="Другое время", callback_data=f"bs:{sec}")]])
+    kb = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text=f"Ещё блиц · {t} с", callback_data=f"bt:{t}:{sec}"),
+         InlineKeyboardButton(text="Другое время", callback_data=f"bs:{sec}")],
+        [InlineKeyboardButton(text="◀ Главное меню", callback_data="me")],
+    ])
     await st.message.answer("\n".join(lines), reply_markup=kb)
 
 
@@ -177,8 +179,10 @@ async def ask_section(message: Message, tg_id: int, db: DB, bank: dict[str, Temp
     if len(secs) == 1:
         await ask_time(message, tg_id, db, secs[0])
         return
-    kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text=SECTION_NAMES[s], callback_data=f"bs:{s}")]
-                                               for s in secs])
+    kb = InlineKeyboardMarkup(inline_keyboard=[
+        *[[InlineKeyboardButton(text=SECTION_NAMES[s], callback_data=f"bs:{s}")] for s in secs],
+        [InlineKeyboardButton(text="◀ Главное меню", callback_data="me")],
+    ])
     await message.answer("⚡ Блиц: по какому разделу?", reply_markup=kb)
 
 
@@ -188,9 +192,11 @@ async def ask_time(message: Message, tg_id: int, db: DB, section: str = INTEGRAL
         await message.answer("Сначала зарегистрируйся: /start")
         return
     WAIT_TIME.pop(message.chat.id, None)
-    kb = InlineKeyboardMarkup(inline_keyboard=[[
-        InlineKeyboardButton(text=f"⏱ {int(TIME_LIMIT)} с", callback_data=f"bt:{int(TIME_LIMIT)}:{section}"),
-        InlineKeyboardButton(text="Указать вручную", callback_data=f"bt:custom:{section}")]])
+    kb = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text=f"⏱ {int(TIME_LIMIT)} с", callback_data=f"bt:{int(TIME_LIMIT)}:{section}"),
+        InlineKeyboardButton(text="Указать вручную", callback_data=f"bt:custom:{section}")],
+        [InlineKeyboardButton(text="◀ Главное меню", callback_data="me")],
+    ])
     await message.answer(f"⚡ Блиц: 10 задач — {TASK_WORD.get(section, 'выбери метод')}. "
                          "Сколько времени на карточку?", reply_markup=kb)
 

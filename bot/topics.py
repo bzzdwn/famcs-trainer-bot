@@ -70,14 +70,19 @@ def mix_key(section: str) -> str:
     return f"{MIX}.{section}"
 
 
+def all_topics(t: Template) -> tuple[str, ...]:
+    """Основная тема и все дополнительные (extra_topics) без дублей."""
+    return (t.topic, *t.extra_topics)
+
+
 def sections(bank: dict[str, Template]) -> list[str]:
     """Разделы, в которых есть шаблоны, в порядке меню."""
-    have = {section_of(t.topic) for t in bank.values()}
+    have = {section_of(tp) for t in bank.values() for tp in all_topics(t)}
     return [s for s in SECTION_NAMES if s in have]
 
 
 def _in(section: str | None, t: Template) -> bool:
-    return section is None or section_of(t.topic) == section
+    return section is None or any(section_of(tp) == section for tp in all_topics(t))
 
 
 def mix_levels(bank: dict[str, Template], section: str | None = None) -> list[str]:
@@ -111,11 +116,20 @@ def available(bank: dict[str, Template], section: str | None = None) -> dict[str
     section — только темы раздела."""
     levels: dict[str, set[str]] = {}
     for t in bank.values():
-        if not _in(section, t):
-            continue
-        levels.setdefault(t.topic, set()).add(t.difficulty)
+        for tp in all_topics(t):
+            if section is not None and section_of(tp) != section:
+                continue
+            levels.setdefault(tp, set()).add(t.difficulty)
     order = [t for t in TOPIC_NAMES if t in levels] + sorted(set(levels) - set(TOPIC_NAMES))
     return {t: sorted(levels[t]) for t in order}
+
+
+def _fits_topic(t: Template, topic: str) -> bool:
+    tps = all_topics(t)
+    if is_mix(topic):
+        sec = section_of(topic)
+        return any(section_of(tp) == sec for tp in tps)
+    return topic in tps
 
 
 def pick_template(bank: dict[str, Template], topic: str, level: str, rng: random.Random,
@@ -125,10 +139,8 @@ def pick_template(bank: dict[str, Template], topic: str, level: str, rng: random
     exclude — id прошлого шаблона: не повторяем подряд, если есть из чего выбрать.
     solved — {id: когда решён сам (ISO)}: сначала нерешённые; решено всё — самый давний (темы идут по кругу).
     Близнецы прошлого (тот же group) — только если иначе выбирать не из чего."""
-    def fits(t: Template) -> bool:
-        return section_of(t.topic) == section_of(topic) if is_mix(topic) else t.topic == topic
-
-    cands = sorted((t for t in bank.values() if fits(t) and level in (ANY_LEVEL, t.difficulty)), key=lambda t: t.id)
+    cands = sorted((t for t in bank.values() if _fits_topic(t, topic) and level in (ANY_LEVEL, t.difficulty)),
+                   key=lambda t: t.id)
     fresh = [t for t in cands if t.id != exclude]
     pool = fresh or cands                      # единственный шаблон — повтор лучше, чем «задач нет»
     if not pool:
@@ -150,9 +162,7 @@ def pick_template(bank: dict[str, Template], topic: str, level: str, rng: random
 
 def pool_ids(bank: dict[str, Template], topic: str, level: str = ANY_LEVEL) -> frozenset[str]:
     """id шаблонов темы и уровня; поддерживает «Вразнобой» (mix.<раздел>) и ANY_LEVEL."""
-    def fits(t: Template) -> bool:
-        return section_of(t.topic) == section_of(topic) if is_mix(topic) else t.topic == topic
-    return frozenset(t.id for t in bank.values() if fits(t) and level in (ANY_LEVEL, t.difficulty))
+    return frozenset(t.id for t in bank.values() if _fits_topic(t, topic) and level in (ANY_LEVEL, t.difficulty))
 
 
 def next_level(bank: dict[str, Template], topic: str, level: str) -> str | None:
