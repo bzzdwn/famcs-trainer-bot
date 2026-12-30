@@ -45,6 +45,7 @@ TOPIC_NAMES = {
     "analysis.ineq": "Неравенства",
     "def_integral.basic": "Вычисление интегралов",
     "def_integral.apps": "Приложения интеграла",
+    "def_integral.riemann": "Задачи на интегральные суммы",
     "def_integral.arc_length": "Длина кривой",
 }
 

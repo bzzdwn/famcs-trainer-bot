@@ -991,7 +991,7 @@
     - {number: "КР26-1", params: {}, answer: "E/2"}
 
 - id: seq_c26_riemann_01
-  topic: seq_limits.basic
+  topic: def_integral.riemann
   source: "Колода C, C-26"
   difficulty: C
   var: n
