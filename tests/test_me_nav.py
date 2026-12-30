@@ -80,3 +80,22 @@ def test_prep_menu_has_back_to_me():
     from types import SimpleNamespace
     buttons = _btns(prep._menu_kb(SimpleNamespace(paused=False)))
     assert buttons.get("◀ Главное меню") == "me"
+
+
+async def test_train_section_deletes_prev_and_shows_toolkit(w):
+    for sec in ("seq_limits", "limits"):
+        w.bot.sent.clear()
+        msg = _fake_msg(w.bot)
+        cb = CallbackQuery(
+            id="2",
+            from_user=User(id=STUDENT, is_bot=False, first_name="Test"),
+            chat_instance="1",
+            message=msg,
+            data=f"s:{sec}",
+        ).as_(w.bot)
+        await train.cb_section(cb, w.db, BANK)
+        assert any(type(m).__name__ == "DeleteMessage" for m in w.bot.sent)
+        sent_msg = _last_with_markup(w.bot)
+        assert "Инструментарий" in sent_msg.text
+        buttons = _btns(sent_msg.reply_markup)
+        assert buttons.get("◀ Разделы") == "menu:back"

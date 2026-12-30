@@ -120,7 +120,7 @@ async def test_train_skips_section_when_one(w):                             # no
 async def test_section_opens_its_topics(w):                                 # noqa: F811
     w.bank = both(2)
     await w.feed(cb=f"s:{LIM}")
-    assert {"t:limits.lhopital", "t:limits.taylor", f"t:{mix_key(LIM)}", "menu"} <= set(w.bot.buttons())
+    assert {"t:limits.lhopital", "t:limits.taylor", f"t:{mix_key(LIM)}", "menu:back"} <= set(w.bot.buttons())
     assert not [b for b in w.bot.buttons() if b.startswith("t:indef")]
 
 

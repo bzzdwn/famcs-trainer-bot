@@ -40,7 +40,7 @@ from bot.prep import (
     prep_dir_of,
 )
 from bot.prep_grader import JevGrader, extract_theory_latex
-from bot.prep_visuals import render_visual
+from bot.prep_visuals import render_question_card, render_visual
 
 router = Router()
 
@@ -531,16 +531,21 @@ async def cb_question(cb: CallbackQuery, db: DB, settings: Settings):
     q = bank.question(q_id)
     sec = bank.section(q.section_id)
     states = await db.get_prep_states(st.id)
-    text = _question_text(q, sec.title, states.get(q.id, "new"))
+    status = states.get(q.id, "new")
     markup = _question_kb(q)
-    vis = render_visual(q.visual)
-    if vis and len(text) <= 950:
-        await cb.message.answer_photo(BufferedInputFile(vis, f"{q.id}.png"), caption=text, reply_markup=markup)
-    elif vis:
-        await cb.message.answer_photo(BufferedInputFile(vis, f"{q.id}.png"), caption=f"Схема к вопросу №{q.no}")
-        await cb.message.answer(text, reply_markup=markup)
-    else:
-        await cb.message.answer(text, reply_markup=markup)
+    if q.ready:
+        try:
+            card_png = await asyncio.to_thread(render_question_card, q, sec.title)
+            ico = STATUS_ICON.get(status, "⚪️")
+            tag = " · 🎯 <i>тест</i>" if q.in_test else ""
+            cap = f"<b>№{q.no}. {escape(q.title)}</b>{tag} · {ico}"
+            await cb.message.answer_photo(BufferedInputFile(card_png, f"{q.id}.png"),
+                                          caption=cap, reply_markup=markup)
+            return
+        except Exception as exc:
+            logging.warning("prep card render %s: %s", q.id, exc)
+    text = _question_text(q, sec.title, status)
+    await cb.message.answer(text, reply_markup=markup)
 
 
 @router.callback_query(F.data.startswith("pr:st:"))

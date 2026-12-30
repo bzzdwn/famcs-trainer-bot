@@ -16,7 +16,7 @@ from bot.db import DB, TZ
 from bot.export import build_xlsx, collect
 from bot.handlers import prep as prep_h
 from bot.prep import PrepPlan, load_prep_bank
-from bot.prep_visuals import registered_visuals, render_visual
+from bot.prep_visuals import registered_visuals, render_question_card, render_visual
 from bot.render import PNG_MAGIC
 from tests.test_prep import _write_sample_bank
 from tests.test_train_formula import FakeBot
@@ -93,7 +93,8 @@ async def test_prep_onboarding_today_question_and_quiz(pw):
 
     bot.sent.clear()
     await _PREP_DP.feed_update(bot, _cb_upd(500, "pr:q:q1"), **kw)
-    assert "α_k" in bot.texts()
+    assert any(type(m).__name__ == "SendPhoto" for m in bot.sent)
+    assert "Критерий различия чисел" in bot.texts()
 
     await _PREP_DP.feed_update(bot, _cb_upd(500, "pr:st:q1:ok"), **kw)
     assert (await db.get_prep_states(sid))["q1"] == "ok"
@@ -211,3 +212,6 @@ def test_real_prep_bank_and_visuals():
     for name in registered_visuals():
         png = render_visual(name)
         assert png is not None and png.startswith(PNG_MAGIC)
+    for q in bank.questions:
+        png = render_question_card(q, bank.section(q.section_id).title)
+        assert png.startswith(PNG_MAGIC)

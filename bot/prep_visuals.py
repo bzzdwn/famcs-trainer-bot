@@ -1,7 +1,9 @@
 """Программные графические сводки и схемы для /prep (matplotlib без pyplot)."""
 from __future__ import annotations
 
+from functools import lru_cache
 from io import BytesIO
+import re
 from typing import Callable
 
 import numpy as np
@@ -9,6 +11,7 @@ from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.figure import Figure
 from matplotlib.patches import FancyBboxPatch
 from matplotlib.ticker import MaxNLocator
+from PIL import Image, ImageDraw
 
 DPI = 170
 _REGISTRY: dict[str, Callable[[], bytes]] = {}
@@ -1939,3 +1942,176 @@ def _q95_stirling_hyp() -> bytes:
     ax.legend(loc="lower left", fontsize=8.3, framealpha=0.93)
     ax.grid(alpha=0.25)
     return _save(fig)
+
+
+# --- Типографская LaTeX-карточка выжимки вопроса -----------------------------
+
+CARD_DPI = 175
+CARD_W_IN = 7.4               # ~1295 px при DPI=175 — идеально читается на телефоне
+_MATH_TOKEN = re.compile(r"[^\s$]*\$[^$]+\$[^\s$]*|\S+")
+_BIG_CMD = re.compile(r"\\(frac|sum|int|lim|sqrt|Leftrightarrow)")
+_CYR = re.compile(r"[А-Яа-яЁё]")
+
+
+def _is_big_math_token(tok: str) -> bool:
+    """Крупная/ключевая формула, которую лучше выносить на отдельную строку по центру."""
+    if "$" not in tok:
+        return False
+    return bool(_BIG_CMD.search(tok)) and len(tok) >= 24
+
+
+def _is_pure_math_line(line: str) -> bool:
+    """Строка состоит только из формулы (не одиночный символ) — выравниваем по центру."""
+    return "$" in line and len(line) >= 10 and not _CYR.search(line)
+
+
+def _wrap_mathtext(text: str, max_chars: int = 62) -> list[tuple[str, bool]]:
+    """Перенос строк без разрыва $...$; крупные формулы выносятся отдельной строкой по центру."""
+    out: list[tuple[str, bool]] = []
+    for para in text.strip().splitlines():
+        para = para.strip()
+        if not para:
+            continue
+        tokens = _MATH_TOKEN.findall(para)
+        cur: list[str] = []
+        cur_len = 0
+        for tok in tokens:
+            if _is_big_math_token(tok):
+                if cur:
+                    line = " ".join(cur)
+                    out.append((line, _is_pure_math_line(line)))
+                    cur, cur_len = [], 0
+                out.append((tok, True))
+                continue
+            vis_len = max(2, int(len(tok) * 0.55)) if "$" in tok else len(tok)
+            if cur and cur_len + 1 + vis_len > max_chars:
+                line = " ".join(cur)
+                out.append((line, _is_pure_math_line(line)))
+                cur = [tok]
+                cur_len = vis_len
+            else:
+                cur.append(tok)
+                cur_len += (1 if cur_len else 0) + vis_len
+        if cur:
+            line = " ".join(cur)
+            out.append((line, _is_pure_math_line(line)))
+    return out
+
+
+def _render_card_body(no: int, title: str, sec_title: str, in_test: bool,
+                      summary: str, proof_idea: tuple[str, ...]) -> bytes:
+    """Собрать типографскую PNG-карточку с LaTeX-формулами (Computer Modern)."""
+    title_lines = [l for l, _ in _wrap_mathtext(f"№{no}. {title}", max_chars=46)]
+    sum_lines = _wrap_mathtext(summary, max_chars=64)
+    proof_blocks: list[list[tuple[str, bool]]] = [
+        _wrap_mathtext(f"{i}. {step}", max_chars=62) for i, step in enumerate(proof_idea, 1)
+    ]
+
+    def _line_h(s: str, base: float, centered: bool = False) -> float:
+        if r"\sum" in s or r"\int" in s or r"\lim" in s:
+            h = base * 1.95
+        elif r"\frac" in s:
+            h = base * 1.58
+        else:
+            h = base
+        return h + (0.09 if centered else 0.0)
+
+    h_in = 0.55 + sum(_line_h(l, 0.29) for l in title_lines) + 0.30
+    h_in += 0.28 + sum(_line_h(l, 0.24, c) for l, c in sum_lines) + 0.22
+    if proof_blocks:
+        h_in += 0.36
+        for blk in proof_blocks:
+            h_in += sum(_line_h(l, 0.235, c) for l, c in blk) + 0.10
+    h_in = max(2.2, h_in + 0.22)
+
+    fig = Figure(figsize=(CARD_W_IN, h_in), dpi=CARD_DPI)
+    FigureCanvasAgg(fig)
+    ax = fig.add_axes([0, 0, 1, 1])
+    ax.set_xlim(0, CARD_W_IN)
+    ax.set_ylim(0, h_in)
+    ax.axis("off")
+
+    ax.add_patch(FancyBboxPatch((0.22, h_in - 0.16), CARD_W_IN - 0.44, 0.08,
+                                boxstyle="round,pad=0,rounding_size=0.04",
+                                facecolor="#2563eb", edgecolor="none"))
+    y = h_in - 0.34
+    sub = sec_title + ("   •   Входит в тест" if in_test else "")
+    ax.text(0.28, y, sub, fontsize=9.2, color="#2563eb" if in_test else "#64748b",
+            fontweight="bold" if in_test else "normal", va="top")
+    y -= 0.26
+
+    for l in title_lines:
+        ax.text(0.28, y, l, fontsize=13.0, fontweight="bold", color="#0f172a",
+                va="top", math_fontfamily="cm")
+        y -= _line_h(l, 0.29)
+    y -= 0.10
+    ax.plot([0.28, CARD_W_IN - 0.28], [y, y], color="#e2e8f0", lw=1.2)
+    y -= 0.18
+
+    ax.text(0.28, y, "СУТЬ И ФОРМУЛИРОВКА", fontsize=8.4, fontweight="bold", color="#475569", va="top")
+    y -= 0.24
+    for l, centered in sum_lines:
+        if centered:
+            y -= 0.04
+            ax.text(CARD_W_IN / 2, y, l, fontsize=11.8, color="#0f172a",
+                    ha="center", va="top", math_fontfamily="cm")
+            y -= _line_h(l, 0.24, True) - 0.04
+        else:
+            ax.text(0.28, y, l, fontsize=10.8, color="#1e293b", va="top", math_fontfamily="cm")
+            y -= _line_h(l, 0.24, False)
+
+    if proof_blocks:
+        y -= 0.14
+        ax.plot([0.28, CARD_W_IN - 0.28], [y, y], color="#e2e8f0", lw=1.0, ls="--")
+        y -= 0.18
+        ax.text(0.28, y, "ИДЕЯ ДОКАЗАТЕЛЬСТВА", fontsize=8.4, fontweight="bold", color="#15803d", va="top")
+        y -= 0.24
+        for blk in proof_blocks:
+            for l, centered in blk:
+                if centered:
+                    y -= 0.04
+                    ax.text(CARD_W_IN / 2, y, l, fontsize=11.0, color="#0f172a",
+                            ha="center", va="top", math_fontfamily="cm")
+                    y -= _line_h(l, 0.235, True) - 0.04
+                else:
+                    ax.text(0.32, y, l, fontsize=10.2, color="#334155", va="top", math_fontfamily="cm")
+                    y -= _line_h(l, 0.235, False)
+            y -= 0.08
+
+    buf = BytesIO()
+    fig.savefig(buf, format="png", dpi=CARD_DPI, facecolor="white")
+    return buf.getvalue()
+
+
+@lru_cache(maxsize=128)
+def _render_question_cached(no: int, title: str, sec_title: str, in_test: bool,
+                            summary: str, proof_idea: tuple[str, ...], visual: str | None) -> bytes:
+    body_png = _render_card_body(no, title, sec_title, in_test, summary, proof_idea)
+    vis_png = render_visual(visual) if visual else None
+    if not vis_png:
+        return body_png
+
+    im_top = Image.open(BytesIO(body_png)).convert("RGB")
+    im_bot = Image.open(BytesIO(vis_png)).convert("RGB")
+    # Масштабируем схему аккуратно под ширину карточки (с боковыми полями)
+    target_w = im_top.width - 48
+    if im_bot.width != target_w:
+        nh = max(1, int(im_bot.height * target_w / im_bot.width))
+        im_bot = im_bot.resize((target_w, nh), Image.LANCZOS)
+
+    gap = 20
+    canvas = Image.new("RGB", (im_top.width, im_top.height + gap + im_bot.height + 24), "white")
+    canvas.paste(im_top, (0, 0))
+    draw = ImageDraw.Draw(canvas)
+    draw.line([(36, im_top.height + 6), (im_top.width - 36, im_top.height + 6)], fill="#e2e8f0", width=2)
+    canvas.paste(im_bot, (24, im_top.height + gap))
+    out = BytesIO()
+    canvas.save(out, format="PNG")
+    return out.getvalue()
+
+
+def render_question_card(q, sec_title: str) -> bytes:
+    """Рендер полной PNG-карточки вопроса (LaTeX-выжимка + идея доказательства + схема снизу, если есть)."""
+    return _render_question_cached(
+        q.no, q.title, sec_title, q.in_test, q.summary, q.proof_idea, q.visual
+    )

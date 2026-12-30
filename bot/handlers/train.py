@@ -301,6 +301,23 @@ async def _solved_for(db: DB, tg_id: int) -> dict[str, str]:
     return await db.solved_templates(st.id) if st else {}
 
 
+SECTION_TOOLKIT: dict[str, str] = {
+    "seq_limits": (
+        "<b>Инструментарий:</b>\n"
+        "• деление на старшую степень\n"
+        "• телескопические суммы\n"
+        "• замечательные пределы / возведение в степень <i>e</i>\n"
+        "• эквивалентности\n"
+        "• два милиционера / б/м · ограниченная\n\n"
+    ),
+    "limits": (
+        "<b>Инструментарий:</b>\n"
+        "• эквивалентности при <i>t</i> → 0\n"
+        "• замечательные пределы\n\n"
+    ),
+}
+
+
 def topics_kb(bank: dict[str, Template], section: str, solved: dict[str, str] | None = None) -> InlineKeyboardMarkup:
     """Темы раздела; «Вразнобой» — если тем больше одной; «Разделы» — если разделов больше одного."""
     solved_ids = set(solved or ())
@@ -314,7 +331,7 @@ def topics_kb(bank: dict[str, Template], section: str, solved: dict[str, str] | 
         ids = pool_ids(bank, mk, ANY_LEVEL)
         rows.append([btn(f"{topic_title(mk)} {_count_suffix(len(ids & solved_ids), len(ids))}", f"t:{mk}")])
     if len(sections(bank)) > 1:
-        rows.append([btn("◀ Разделы", "menu")])
+        rows.append([btn("◀ Разделы", "menu:back")])
     else:
         rows.append([btn("◀ Главное меню", "me")])
     return kb(*rows)
@@ -348,6 +365,16 @@ async def cb_menu(cb: CallbackQuery, db: DB, bank: dict[str, Template]):
     await main_menu(cb.message, bank, await _solved_for(db, cb.from_user.id))
 
 
+@router.callback_query(F.data == "menu:back")
+async def cb_menu_back(cb: CallbackQuery, db: DB, bank: dict[str, Template]):
+    await cb.answer()
+    try:
+        await cb.message.delete()
+    except Exception:                            # сообщение уже могло исчезнуть
+        pass
+    await main_menu(cb.message, bank, await _solved_for(db, cb.from_user.id))
+
+
 @router.callback_query(F.data.startswith("s:"))
 async def cb_section(cb: CallbackQuery, db: DB, bank: dict[str, Template]):
     section = cb.data[2:]
@@ -355,8 +382,14 @@ async def cb_section(cb: CallbackQuery, db: DB, bank: dict[str, Template]):
         await cb.answer("В этом разделе пока нет задач", show_alert=True)
         return
     await cb.answer()
+    try:
+        await cb.message.delete()
+    except Exception:                            # сообщение уже могло исчезнуть
+        pass
     solved = await _solved_for(db, cb.from_user.id)
-    await cb.message.answer(f"{SECTION_NAMES[section]}. Выбери тему:", reply_markup=topics_kb(bank, section, solved))
+    toolkit = SECTION_TOOLKIT.get(section, "")
+    await cb.message.answer(f"<b>{SECTION_NAMES[section]}</b>\n{toolkit}Выбери тему:",
+                            reply_markup=topics_kb(bank, section, solved))
 
 
 @router.callback_query(F.data.startswith("t:"))
