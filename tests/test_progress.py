@@ -109,7 +109,7 @@ async def test_offer_caption_shows_progress(w):                               # 
     await _mark(w.db, SEQ_A[0], "solved")
     await w.feed(cb=f"l:{TOPIC}:A")
     caption = _last_with_markup(w.bot).caption
-    assert f"Прогресс: 1/{len(SEQ_A)}." in caption
+    assert f"📊 <b>Прогресс: 1/{len(SEQ_A)}</b>" in caption
 
 
 async def test_offer_caption_when_all_solved(w):                              # noqa: F811
@@ -117,7 +117,7 @@ async def test_offer_caption_when_all_solved(w):                              # 
         await _mark(w.db, tid, "solved")
     await w.feed(cb=f"l:{TOPIC}:A")
     caption = _last_with_markup(w.bot).caption
-    assert f"Все {len(SEQ_A)}/{len(SEQ_A)} решены — идём по кругу." in caption
+    assert f"✅ <b>Все {len(SEQ_A)}/{len(SEQ_A)} решены — идём по кругу</b>" in caption
 
 
 async def test_finish_partial_and_complete(w):                                # noqa: F811

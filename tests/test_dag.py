@@ -179,11 +179,11 @@ def test_seq_rat_quad_steps_and_context():
     assert s.finished and s.summary().total == 3 and s.summary().first_try == 3
 
 
-@pytest.mark.parametrize("branch_opt, expect_label", [
-    ("Второй замечательный предел", r"\frac{2}{n} \cdot 3n"),
-    ("Переход к e^(bₙ · ln aₙ)", r"3n \cdot \frac{2}{n}"),
+@pytest.mark.parametrize("branch_opt, expect_label, expect_total", [
+    ("Второй замечательный предел", r"\frac{2}{n} \cdot 3n", 4),
+    ("Переход к e^(bₙ · ln aₙ)", r"e^{\lim_{n \to \infty} \left(3n \cdot \frac{2}{n}\right)}", 5),
 ])
-def test_seq_exp_basic_both_branches(branch_opt, expect_label):
+def test_seq_exp_basic_both_branches(branch_opt, expect_label, expect_total):
     bank = load_templates(SEQ_PATH)
     tpl = bank["seq_exp_basic_01"]
     check_example(tpl, tpl.examples[0])
@@ -197,16 +197,23 @@ def test_seq_exp_basic_both_branches(branch_opt, expect_label):
     assert s.answer_button(p2.options.index(branch_opt)).verdict.status == OK
 
     p3 = s.current()
+    if p3.cp_type == "choice":
+        # Ветка exp_ln: сначала e^(bn·ln(1+a/n)) и выбор следующего шага без подсказки в условии
+        assert p3.context is not None and render_latex(p3.context).startswith(PNG_MAGIC)
+        assert all(len(o) <= MAX_BUTTON for o in p3.options)
+        assert s.answer_button(p3.options.index("Замена ln(1 + αₙ) ~ αₙ")).verdict.status == OK
+        p3 = s.current()
+
     assert p3.kind == "buttons" and p3.formulas is True
     assert expect_label in p3.options
-    assert render_options(list(p3.options)).startswith(PNG_MAGIC)
+    assert render_options(list(p3.options), head=p3.context).startswith(PNG_MAGIC)
     assert s.answer_button(p3.options.index(expect_label)).verdict.status == OK
 
     p4 = s.current()
     assert p4.kind == "input" and p4.context is not None
     assert render_latex(p4.context).startswith(PNG_MAGIC)
     assert s.answer_text("e^6").verdict.status == OK
-    assert s.finished and s.summary().total == 4 and s.summary().first_try == 4
+    assert s.finished and s.summary().total == expect_total and s.summary().first_try == expect_total
 
 
 def test_seq_sqrt_diff_steps_and_context():

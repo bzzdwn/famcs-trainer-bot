@@ -396,11 +396,11 @@ async def cb_level(cb: CallbackQuery, db: DB, bank: dict[str, Template], gen: Ge
         return
     ids = pool_ids(bank, topic, level)
     done, total = len(ids & solved.keys()), len(ids)
-    progress = (f"Все {total}/{total} решены — идём по кругу."
-                if total and done == total else f"Прогресс: {done}/{total}.")
+    progress = (f"✅ <b>Все {total}/{total} решены — идём по кругу</b>"
+                if total and done == total else f"📊 <b>Прогресс: {done}/{total}</b>")
     # во «Вразнобой» настоящую тему не показываем — она подсказывает метод
     await offer(cb.message, db, gen, tpl, topic, level, retry=cb.data,
-                title=f"{escape(topic_title(topic))}, уровень {tpl.difficulty}. {progress}")
+                title=f"<b>{escape(topic_title(topic))}, уровень {tpl.difficulty}</b>\n{progress}\n")
 
 
 async def offer(message: Message, db: DB, gen: GenPool, tpl: Template, topic: str, level: str, *, retry: str,
@@ -419,8 +419,9 @@ async def offer(message: Message, db: DB, gen: GenPool, tpl: Template, topic: st
         iid = await db.save_instance(inst, tpl.topic, tpl.difficulty)
         OFFERED[chat] = Offered(inst, iid, topic, level, tpl.difficulty, assignment)
         LAST_TPL[chat] = tpl.id
-        task = f" {escape(inst.task_text)}." if inst.task_text else ""
-        await send_formula(message, inst.statement_latex, caption=f"{title}{task} Как будешь решать?",
+        task = f"{escape(inst.task_text)}. " if inst.task_text else ""
+        sep = "" if title.endswith("\n") else " "
+        await send_formula(message, inst.statement_latex, caption=f"{title}{sep}{task}Как будешь решать?",
                            markup=kb([btn("По шагам", "path:steps")] * inst.steps + [btn("Сразу ответ", "path:direct")] * inst.direct,
                                      cheat_row(topic), *extra_rows, EXIT_ROW))
     return True
